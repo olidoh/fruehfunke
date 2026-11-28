@@ -6,3 +6,6 @@ local.properties
 *.jks
 *.keystore
 .DS_Store
+
+# Signatur-Zugangsdaten nie ins Git
+keystore.properties
