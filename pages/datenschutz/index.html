@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutzerklärung – Frühfunke</title>
+<meta name="description" content="Datenschutzerklärung für die App Frühfunke">
+<style>
+:root{--akzent:#960019;--akzent-hell:#f7e6e9;--text:#1f1f1f;--grau:#5f5f5f;--linie:#e3e3e3;--flaeche:#fafafa}
+@media (prefers-color-scheme:dark){:root{--akzent:#e06a7d;--akzent-hell:#3a1a20;--text:#ececec;--grau:#b0b0b0;--linie:#383838;--flaeche:#1b1b1b}body{background:#121212}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.6;color:var(--text)}
+header{background:var(--akzent);color:#fff;padding:28px 0 22px}
+header .inner,footer .inner{padding:0 20px}
+header .inner,main,footer .inner{max-width:780px;margin:0 auto}
+header h1{margin:0;font-size:1.9rem;line-height:1.2}
+header p{margin:6px 0 0;opacity:.92}
+nav{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:6px 14px;border:1px solid rgba(255,255,255,.55);border-radius:999px;font-size:.95rem}
+nav a.aktiv{background:#fff;color:#960019;border-color:#fff}
+main{padding:8px 20px 40px}
+h2{font-size:1.3rem;margin:34px 0 8px;color:var(--akzent)}
+h3{font-size:1.05rem;margin:22px 0 4px}
+a{color:var(--akzent)}
+ul,ol{padding-left:1.3em}
+li{margin:4px 0}
+.kurz{background:var(--akzent-hell);border-left:4px solid var(--akzent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.kurz ul{margin:6px 0 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--linie)}
+th{background:var(--flaeche)}
+code{font-size:.9em;background:var(--flaeche);padding:1px 5px;border-radius:4px;border:1px solid var(--linie)}
+.adresse{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:12px 16px}
+footer{border-top:1px solid var(--linie);color:var(--grau);font-size:.9rem;padding:18px 0 30px}
+footer a{color:var(--grau)}
+</style>
+</head>
+<body>
+<header><div class="inner">
+<h1>Frühfunke</h1>
+<p>Wecker mit Internetradio, sprechender Uhr und Wetter – ohne Werbung und ohne Tracking</p>
+<nav><a href="../">Anleitung</a><a href="../datenschutz/" class="aktiv">Datenschutz</a><a href="https://github.com/olidoh/fruehfunke">Quellcode auf GitHub</a></nav>
+</div></header>
+<main>
+<h2>Datenschutzerklärung für Frühfunke</h2>
+<h3>Verantwortlich</h3>
+
+<div class="adresse">Marc-Oliver Dohrenbusch<br>Zum Steinhof 9<br>47259 Duisburg<br>
+E-Mail: <a href="mailto:mail@oliver-dohrenbusch.de">mail@oliver-dohrenbusch.de</a></div>
+
+
+<div class="kurz"><strong>Kurz gesagt</strong><ul>
+<li>Wecker, Sender und Einstellungen bleiben auf Ihrem Gerät.</li>
+<li>Für das Wetter werden nur der gesuchte Ortsname und die Koordinaten dieses Orts an Wetterdienste gesendet – nie der Standort Ihres Geräts.</li>
+<li>Keine Werbung, kein Tracking, kein Benutzerkonto, kein eigener Server.</li>
+</ul></div>
+
+<h2>Daten auf Ihrem Gerät</h2>
+<p>Wecker, Radiosender, der gewählte Wetterort und Ihre Einstellungen werden im privaten Speicher der App abgelegt. Sie verlassen das Gerät nur in zwei Fällen:</p>
+<ul>
+<li><strong>Export:</strong> Sie speichern oder teilen selbst eine Sicherungsdatei. Wohin sie geht (zum Beispiel OneDrive), bestimmen Sie; für den gewählten Speicherort gelten dessen Bestimmungen.</li>
+<li><strong>Android-Sicherung:</strong> Haben Sie in Android die Gerätesicherung eingeschaltet, kann Android die App-Daten in Ihre Google-Sicherung übernehmen, damit sie auf einem neuen Gerät wiederhergestellt werden. Das steuern Sie in den Android-Einstellungen; es gilt die Datenschutzerklärung von Google.</li>
+</ul>
+
+<h2>Wetter</h2>
+<p>Wenn Sie einen Ort für das Wetter wählen, sendet die App</p>
+<ul>
+<li>den eingegebenen Ortsnamen an den Suchdienst von <a href="https://open-meteo.com">Open-Meteo</a> (<code>geocoding-api.open-meteo.com</code>), um die Koordinaten zu ermitteln,</li>
+<li>die Koordinaten dieses Orts an <a href="https://brightsky.dev">Bright Sky</a> (<code>api.brightsky.dev</code>), um die offenen Wetterdaten des Deutschen Wetterdienstes abzurufen.</li>
+</ul>
+<p>Dabei erhalten diese Dienste technisch bedingt Ihre IP-Adresse. Der Standort Ihres Geräts wird nicht verwendet – die App hat gar keine Standort-Berechtigung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die von Ihnen eingeschaltete Wetterfunktion).</p>
+
+<h2>Internetradio</h2>
+<p>Wählen Sie einen Radiosender als Weckton oder hören Sie probe, ruft die App die von Ihnen eingetragene Stream-Adresse direkt beim jeweiligen Anbieter ab. Dieser erhält dabei Ihre IP-Adresse. Manche Sender senden unverschlüsselt (http); die App lässt das zu, damit diese Sender funktionieren.</p>
+
+<h2>Sensoren</h2>
+<p>Bewegungs- und Näherungssensor werden nur während des Klingelns ausgewertet (für Umdrehen, Schütteln oder Annähern) und im Sensortest, den Sie selbst starten. Die Werte werden nicht gespeichert.</p>
+
+<h2>Berechtigungen</h2>
+<table>
+<tr><th>Berechtigung</th><th>Wofür</th></tr>
+<tr><td>Benachrichtigungen, exakte Wecker, Vollbild-Anzeige</td><td>Pünktlich wecken und den Weckbildschirm auch auf dem Sperrbildschirm zeigen.</td></tr>
+<tr><td>Start nach dem Hochfahren</td><td>Wecker nach einem Neustart wieder einplanen.</td></tr>
+<tr><td>Vordergrunddienst (Medienwiedergabe), Wach halten, Vibration</td><td>Weckton und Ansage abspielen, auch wenn der Bildschirm aus ist.</td></tr>
+<tr><td>Internet, Netzwerk- und WLAN-Status</td><td>Wetter und Radiosender abrufen; erkennen, ob eine Verbindung besteht, um sonst auf den Ersatz-Weckton zu wechseln.</td></tr>
+</table>
+<p>Die App fragt nicht nach Standort, Kontakten, Kamera oder Mikrofon.</p>
+
+
+<h2>Bezug und Verteilung der App</h2>
+<p>Wird Frühfunke über Google Play installiert, verarbeitet Google dabei Daten (zum Beispiel Ihr Google-Konto und Geräteangaben) in eigener Verantwortung, siehe die
+<a href="https://policies.google.com/privacy?hl=de">Datenschutzerklärung von Google</a>. Google stellt mir als Entwickler lediglich zusammengefasste Statistiken und – sofern Sie das in Android erlaubt haben – anonyme Absturzberichte in der Google Play Console bereit. Daraus kann ich keine einzelnen Personen erkennen.</p>
+<p>Wird die App von einer Organisation (zum Beispiel Ihrem Arbeitgeber) über eine Geräteverwaltung wie Microsoft Intune verteilt, verarbeitet diese Organisation die dafür nötigen Verwaltungsdaten in eigener Verantwortung. Ich erhalte darüber keine personenbezogenen Daten.</p>
+
+<h2>Keine Werbung, kein Tracking</h2>
+<p>Die App enthält keine Werbung und keine Analyse-, Tracking- oder Absturzmelde-Dienste von Drittanbietern. Ich betreibe keinen eigenen Server, an den die App Nutzungsdaten sendet.</p>
+
+<h2>Diese Webseite</h2>
+<p>Diese Seite wird über GitHub Pages bereitgestellt (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf verarbeitet GitHub technisch notwendige Daten wie Ihre IP-Adresse, um die Seite auszuliefern und vor Missbrauch zu schützen, siehe die
+<a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>. Ich setze auf dieser Seite keine Cookies und keine Analysewerkzeuge ein.</p>
+
+<h2>Ihre Rechte</h2>
+<p>Sie haben nach der DSGVO das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Da ich selbst keine personenbezogenen Daten aus der App erhalte, betreffen solche Anfragen in der Regel die Daten auf Ihrem Gerät, die Sie jederzeit selbst löschen können (in Android unter <em>Einstellungen › Apps › Frühfunke › Speicher › Daten löschen</em> oder durch Deinstallieren).</p>
+<p>Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der für mich zuständigen
+<a href="https://www.ldi.nrw.de">Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen</a>.</p>
+
+<h2>Änderungen</h2>
+<p>Ändert sich die App so, dass andere Daten verarbeitet werden, passe ich diese Erklärung an. Es gilt die jeweils hier veröffentlichte Fassung.</p>
+<p><strong>Stand:</strong> November 2026</p>
+
+</main>
+<footer><div class="inner">
+© 2026 Marc-Oliver Dohrenbusch · Quellcode unter der <a href="https://github.com/olidoh/fruehfunke/blob/main/LICENSE">Apache-Lizenz 2.0</a> ·
+<a href="https://oliver-dohrenbusch.de">oliver-dohrenbusch.de</a> · <a href="mailto:mail@oliver-dohrenbusch.de">Kontakt</a>
+</div></footer>
+</body>
+</html>

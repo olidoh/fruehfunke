@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anleitung – Frühfunke</title>
+<meta name="description" content="Anleitung für die App Frühfunke">
+<style>
+:root{--akzent:#960019;--akzent-hell:#f7e6e9;--text:#1f1f1f;--grau:#5f5f5f;--linie:#e3e3e3;--flaeche:#fafafa}
+@media (prefers-color-scheme:dark){:root{--akzent:#e06a7d;--akzent-hell:#3a1a20;--text:#ececec;--grau:#b0b0b0;--linie:#383838;--flaeche:#1b1b1b}body{background:#121212}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.6;color:var(--text)}
+header{background:var(--akzent);color:#fff;padding:28px 0 22px}
+header .inner,footer .inner{padding:0 20px}
+header .inner,main,footer .inner{max-width:780px;margin:0 auto}
+header h1{margin:0;font-size:1.9rem;line-height:1.2}
+header p{margin:6px 0 0;opacity:.92}
+nav{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:6px 14px;border:1px solid rgba(255,255,255,.55);border-radius:999px;font-size:.95rem}
+nav a.aktiv{background:#fff;color:#960019;border-color:#fff}
+main{padding:8px 20px 40px}
+h2{font-size:1.3rem;margin:34px 0 8px;color:var(--akzent)}
+h3{font-size:1.05rem;margin:22px 0 4px}
+a{color:var(--akzent)}
+ul,ol{padding-left:1.3em}
+li{margin:4px 0}
+.kurz{background:var(--akzent-hell);border-left:4px solid var(--akzent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.kurz ul{margin:6px 0 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--linie)}
+th{background:var(--flaeche)}
+code{font-size:.9em;background:var(--flaeche);padding:1px 5px;border-radius:4px;border:1px solid var(--linie)}
+.adresse{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:12px 16px}
+footer{border-top:1px solid var(--linie);color:var(--grau);font-size:.9rem;padding:18px 0 30px}
+footer a{color:var(--grau)}
+</style>
+</head>
+<body>
+<header><div class="inner">
+<h1>Frühfunke</h1>
+<p>Wecker mit Internetradio, sprechender Uhr und Wetter – ohne Werbung und ohne Tracking</p>
+<nav><a href="" class="aktiv">Anleitung</a><a href="datenschutz/">Datenschutz</a><a href="https://github.com/olidoh/fruehfunke">Quellcode auf GitHub</a></nav>
+</div></header>
+<main>
+
+<p>Frühfunke ist ein Wecker für Android mit wiederholenden und einmaligen Weckern, Internetradio als Weckton, sprechender Uhr mit Wetter und einem Widget für den Startbildschirm.</p>
+
+<h2>Beim ersten Start</h2>
+<ol>
+<li><strong>Benachrichtigungen erlauben</strong> – ohne sie kann Android den Wecker nicht anzeigen.</li>
+<li>Die App zeigt an, falls noch etwas fehlt, zum Beispiel <strong>Vollbild beim Wecken</strong> (Weckbildschirm auf dem Sperrbildschirm) oder die Ausnahme von der <strong>Akku-Optimierung</strong>. Diesen Hinweisen bitte folgen, damit der Wecker zuverlässig klingelt.</li>
+</ol>
+
+<h2>Wecker anlegen</h2>
+<ul>
+<li><strong>Wiederholend:</strong> Wochentage wählen, auf Wunsch nur in geraden oder ungeraden Kalenderwochen.</li>
+<li><strong>Einmalig:</strong> mit Datum, oder als Countdown („in 20 Minuten“).</li>
+<li>Pro Wecker einstellbar: Weckton (eigene Audiodatei oder Radiosender), Lautstärke mit langsamem Anstieg, Vibration, Klingeldauer, Schlummerdauer und wie oft geschlummert werden darf.</li>
+<li>Einzelne Termine lassen sich <strong>überspringen</strong>, Wecker lassen sich <strong>duplizieren</strong>.</li>
+<li>Der Wecker klingelt auch nach einem Neustart, noch bevor das Gerät entsperrt ist.</li>
+</ul>
+
+<h2>Beim Klingeln</h2>
+<p>Je nach Einstellung beenden oder schlummern Sie den Wecker durch Wischen, lange gedrückte Tasten, Umdrehen, Schütteln (mit Sensortest), den Ein-/Aus-Knopf, Annäherung an den Sensor oder die Lautstärketasten.</p>
+
+<h2>Internetradio als Weckton</h2>
+<ol>
+<li>Unter <strong>Sender</strong> einen Namen und die Stream-Adresse eintragen (auch <code>.m3u</code>, <code>.pls</code>, <code>.m3u8</code>) und probehören.</li>
+<li>Im Wecker den Sender als Weckton wählen.</li>
+<li>Ohne Internet oder bei einem Abbruch klingelt automatisch der Ersatz-Weckton – Sie verschlafen also nicht.</li>
+</ol>
+
+<h2>Sprechende Uhr und Wetter</h2>
+<p>Auf Wunsch sagt Frühfunke beim Wecken Uhrzeit, Wochentag, Datum, einen Namen und das Wetter an; der Weckton wird währenddessen leiser. Für das Wetter einmal einen <strong>Ort suchen</strong>. Die Wetterdaten stammen vom Deutschen Wetterdienst. Verzögerung und Wiederholung der Ansage sind einstellbar.</p>
+
+<h2>Widget</h2>
+<p>Das Widget zeigt den nächsten Wecker, das Wetter und die folgenden Weckzeiten. Auf dem Startbildschirm lange drücken › Widgets › Frühfunke.</p>
+
+<h2>Sichern und Übertragen</h2>
+<p>Unter <strong>Export/Import</strong> speichern Sie alle Wecker und Sender als Datei, zum Beispiel in Ihrem OneDrive, und spielen sie auf einem anderen Gerät wieder ein (ersetzen oder ergänzen). Auf Wunsch aktualisiert die App diese Datei bei jeder Änderung automatisch.</p>
+
+</main>
+<footer><div class="inner">
+© 2026 Marc-Oliver Dohrenbusch · Quellcode unter der <a href="https://github.com/olidoh/fruehfunke/blob/main/LICENSE">Apache-Lizenz 2.0</a> ·
+<a href="https://oliver-dohrenbusch.de">oliver-dohrenbusch.de</a> · <a href="mailto:mail@oliver-dohrenbusch.de">Kontakt</a>
+</div></footer>
+</body>
+</html>
