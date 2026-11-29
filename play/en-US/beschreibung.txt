@@ -1,0 +1,25 @@
+Frühfunke is an alarm clock for phones and tablets – no ads, no tracking, no account.
+
+Alarms
+• Repeating on individual weekdays, also only in even or odd calendar weeks
+• One-time with a date or as a countdown
+• Skip the next alarm, duplicate alarms
+• Rings even after a restart at night, before the device is unlocked
+
+Waking up
+• Alarm tone, your own audio file or internet radio – with an automatic fallback tone if the radio doesn't start
+• Gently increasing volume, vibration, adjustable ringing time
+• Snooze with your own duration and maximum count
+• Control while ringing: flip, shake, power button, proximity or volume keys
+• Large alarm screen with swipe slider, also on the lock screen
+
+Talking clock
+• Time, date and weather are read aloud when the alarm goes off
+• Weather from the German Weather Service DWD (open data via Bright Sky)
+
+Also
+• Home screen widget with the next alarm and the weather
+• Back up and transfer all alarms, e.g. via OneDrive
+• Material You design with light and dark mode
+
+The app is in German.
