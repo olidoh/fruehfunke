@@ -80,8 +80,27 @@ Unter *Richtlinien › App-Inhalte*:
 Für den internen Test reichen Schritte 1–4; Schritt 5 ist spätestens vor `production` nötig.
 
 ## Store-Eintrag
-Texte: `play/store-text.md` · Symbol 512×512: `play/icon-512.png` · Feature-Grafik 1024×500: `play/feature-graphic.png`
-· Screenshots: auf dem Tablet aufnehmen (mind. 2).
+
+Texte, Symbol, Vorstellungsgrafik und Screenshots liegen im Ordner `play/`:
+
+| Datei | Inhalt |
+|---|---|
+| `play/de-DE/titel.txt` | App-Name, max. 30 Zeichen |
+| `play/de-DE/kurzbeschreibung.txt` | Kurzbeschreibung, max. 80 Zeichen |
+| `play/de-DE/beschreibung.txt` | Vollständige Beschreibung, max. 4000 Zeichen |
+| `play/icon-512.png` | App-Symbol 512 × 512 |
+| `play/feature-graphic.png` | Vorstellungsgrafik 1024 × 500 |
+| `play/screenshots/telefon/` | Handy-Screenshots, 2 bis 8, alphabetisch sortiert |
+| `play/screenshots/tablet7/`, `tablet10/` | optional, Tablet-Screenshots |
+
+Ändern, pushen, dann Workflow `store-eintrag.yml` starten:
+
+```
+gh api -X POST repos/olidoh/fruehfunke/actions/workflows/store-eintrag.yml/dispatches -f ref=main -f 'inputs[hochladen]=true'
+```
+
+Ohne `hochladen=true` prüft der Workflow nur (Längen, Bildgrößen) und zeigt den aktuellen Eintrag bei Google Play.
+Er ersetzt jeweils alle Bilder eines Typs. Eine neue App-Version ist dafür nicht nötig.
 
 ## Typische Fehler
 

@@ -1,0 +1,23 @@
+Frühfunke ist ein Wecker für Smartphone und Tablet – ohne Werbung, ohne Tracking, ohne Konto.
+
+Wecker
+• Wiederholend an einzelnen Wochentagen, auch nur in geraden oder ungeraden Kalenderwochen
+• Einmalig mit Datum oder als Countdown
+• Nächsten Wecker überspringen, Wecker duplizieren
+• Klingelt auch nach einem nächtlichen Neustart, bevor das Gerät entsperrt wurde
+
+Wecken
+• Weckton, eigene Audiodatei oder Internetradio – mit automatischem Ersatzton, falls das Radio nicht startet
+• Sanft ansteigende Lautstärke, Vibration, einstellbare Klingeldauer
+• Schlummern mit eigener Dauer und Höchstzahl
+• Steuerung beim Klingeln: Umdrehen, Schütteln, Power-Knopf, Annähern oder Lautstärketasten
+• Großer Weckbildschirm mit Wisch-Regler, auch auf dem Sperrbildschirm
+
+Sprechende Uhr
+• Uhrzeit, Datum und Wetter werden beim Wecken vorgelesen
+• Wetter vom Deutschen Wetterdienst (offene Daten über Bright Sky)
+
+Außerdem
+• Widget für den Startbildschirm mit nächstem Wecker und Wetter
+• Sichern und Übertragen aller Wecker, z. B. über OneDrive
+• Material-You-Design mit hellem und dunklem Modus

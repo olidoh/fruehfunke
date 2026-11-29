@@ -15,3 +15,4 @@
 - Bringt eine Version neue Android-Berechtigungen mit, den Nutzer erinnern, die App im Intune Admin Center (Managed Google Play) neu zu genehmigen.
 - Die App nie wieder öffentlich machen wollen: private Apps lassen sich nicht in öffentliche umwandeln.
 - Code: Kotlin + Jetpack Compose, Texte in der App auf Deutsch.
+- Store-Eintrag (Texte, Symbol, Grafik, Screenshots) liegt in `play/` und geht per Workflow `store-eintrag.yml` zu Google Play (`inputs[hochladen]=true`), siehe `docs/Veroeffentlichung.md`.

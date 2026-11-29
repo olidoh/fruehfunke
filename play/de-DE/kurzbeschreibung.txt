@@ -1,0 +1,1 @@
+Wecker mit Internetradio, Zeitansage, DWD-Wetter und Steuerung per Umdrehen.
