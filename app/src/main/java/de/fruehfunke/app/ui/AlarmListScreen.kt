@@ -80,6 +80,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.fruehfunke.app.alarm.AlarmScheduler
+import de.fruehfunke.app.data.CountdownSoundKind
 import de.fruehfunke.app.alarm.Notifications
 import de.fruehfunke.app.data.Alarm
 import de.fruehfunke.app.data.AlarmRepository
@@ -205,7 +206,7 @@ fun AlarmListScreen(
     if (showCountdown) {
         CountdownDialog(
             onDismiss = { showCountdown = false },
-            onStart = { minutes ->
+            onStart = { minutes, sound ->
                 showCountdown = false
                 val at = System.currentTimeMillis() + minutes * 60_000L
                 val z = AlarmScheduler.zoned(at)
@@ -216,6 +217,10 @@ fun AlarmListScreen(
                         exactAt = at,
                         label = "Countdown $minutes Min.",
                         rampSeconds = 10,
+                        ringtoneUri = if (sound.kind == CountdownSoundKind.TONE) sound.ringtoneUri else null,
+                        ringtoneTitle = if (sound.kind == CountdownSoundKind.TONE) sound.ringtoneTitle else null,
+                        streamUrl = if (sound.kind == CountdownSoundKind.RADIO) sound.streamUrl else null,
+                        streamName = if (sound.kind == CountdownSoundKind.RADIO) sound.streamName else null,
                     )
                 )
                 AlarmScheduler.rescheduleAll(context)
@@ -468,43 +473,3 @@ private fun DayDots(days: Set<DayOfWeek>, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CountdownDialog(onDismiss: () -> Unit, onStart: (Int) -> Unit) {
-    var selected by remember { mutableIntStateOf(15) }
-    var custom by remember { mutableStateOf("") }
-    val presets = listOf(5, 10, 15, 20, 30, 45, 60, 90)
-    val minutes = custom.toIntOrNull()?.takeIf { it in 1..1440 } ?: selected
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.Timer, contentDescription = null) },
-        title = { Text("Countdown-Wecker") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Klingelt einmalig nach:")
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    presets.forEach { m ->
-                        FilterChip(
-                            selected = custom.isEmpty() && selected == m,
-                            onClick = { selected = m; custom = "" },
-                            label = { Text(if (m < 60 || m % 60 != 0) "$m Min." else "${m / 60} Std.") },
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = custom,
-                    onValueChange = { v -> custom = v.filter { it.isDigit() }.take(4) },
-                    label = { Text("Eigene Minuten") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { onStart(minutes) }) { Text("Starten") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
-}
