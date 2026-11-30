@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Timer
@@ -47,6 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.fruehfunke.app.alarm.CountdownShortcuts
+import de.fruehfunke.app.alarm.Countdowns
 import de.fruehfunke.app.data.CountdownPrefs
 import de.fruehfunke.app.data.CountdownSound
 import de.fruehfunke.app.data.CountdownSoundKind
@@ -126,6 +130,18 @@ fun CountdownDialog(onDismiss: () -> Unit, onStart: (Int, CountdownSound) -> Uni
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
+                )
+                AssistChip(
+                    enabled = canStart,
+                    onClick = {
+                        // Das Symbol nutzt beim Tippen den gemerkten Weckton – daher jetzt speichern
+                        CountdownPrefs.save(context, minutes, sound)
+                        if (!CountdownShortcuts.requestPin(context, minutes)) {
+                            Toast.makeText(context, "Der Startbildschirm unterstützt das leider nicht", Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    label = { Text("${Countdowns.label(minutes)} als Symbol auf den Startbildschirm") },
+                    leadingIcon = { Icon(Icons.Outlined.AddToHomeScreen, contentDescription = null) },
                 )
 
                 Text("Weckton", style = MaterialTheme.typography.titleSmall)

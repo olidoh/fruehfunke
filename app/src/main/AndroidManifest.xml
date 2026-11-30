@@ -48,6 +48,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Countdown-Symbole: Tipp startet den Countdown; in der Widget-Liste als „Countdown-Symbol“ -->
+        <activity
+            android:name=".ui.CountdownShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Countdown-Symbol"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fruehfunke.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".ui.RingingActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"

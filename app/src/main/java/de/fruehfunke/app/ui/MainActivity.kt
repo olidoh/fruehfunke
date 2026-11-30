@@ -59,6 +59,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { FruehfunkeTheme { AppRoot() } }
+        // Countdown-Symbole (3/5/10/15 Min.) im Lang-Druck-Menü des App-Symbols
+        de.fruehfunke.app.alarm.CountdownShortcuts.publish(this)
         handleWidgetIntent(intent)
         handleImportIntent(intent)
     }
