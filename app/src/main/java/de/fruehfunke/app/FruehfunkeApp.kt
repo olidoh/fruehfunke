@@ -42,7 +42,10 @@ class FruehfunkeApp : Application() {
             }
                 .distinctUntilChanged()
                 .debounce(500)
-                .collect { runCatching { de.fruehfunke.app.widget.FruehfunkeWidget.refresh(this@FruehfunkeApp) } }
+                .collect {
+                    runCatching { de.fruehfunke.app.widget.FruehfunkeWidget.refresh(this@FruehfunkeApp) }
+                    runCatching { de.fruehfunke.app.widget.CountdownWidget.refresh(this@FruehfunkeApp) }
+                }
         }
     }
 

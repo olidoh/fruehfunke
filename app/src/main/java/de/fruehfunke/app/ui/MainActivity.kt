@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_EDIT_ALARM = "edit_alarm"
         /** Wecker, dessen Editor geöffnet werden soll (z. B. aus dem Widget) */
         val pendingEdit = kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)
+        const val EXTRA_COUNTDOWN = "open_countdown"
+        /** Countdown-Dialog öffnen (Schaltfläche „Andere“ im Countdown-Widget) */
+        val pendingCountdown = kotlinx.coroutines.flow.MutableStateFlow(false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private fun handleWidgetIntent(intent: Intent?) {
         val id = intent?.getIntExtra(EXTRA_EDIT_ALARM, 0) ?: 0
         if (id > 0) pendingEdit.value = id
+        if (intent?.getBooleanExtra(EXTRA_COUNTDOWN, false) == true) pendingCountdown.value = true
     }
 
     /** Sicherungsdatei, die aus einer anderen App (z. B. OneDrive) geöffnet oder geteilt wurde. */
@@ -138,6 +142,9 @@ private fun AppRoot() {
             MainActivity.pendingEdit.value = null
         }
     }
+
+    val countdownRequest by MainActivity.pendingCountdown.collectAsStateWithLifecycle()
+    LaunchedEffect(countdownRequest) { if (countdownRequest) route = "list" }
 
     val showSaved: (Alarm) -> Unit = { alarm ->
         val t = AlarmScheduler.nextTrigger(alarm)

@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,7 +81,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.fruehfunke.app.alarm.AlarmScheduler
-import de.fruehfunke.app.data.CountdownSoundKind
+import de.fruehfunke.app.alarm.Countdowns
 import de.fruehfunke.app.alarm.Notifications
 import de.fruehfunke.app.data.Alarm
 import de.fruehfunke.app.data.AlarmRepository
@@ -113,6 +114,14 @@ fun AlarmListScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeTick++ }
     val missing = remember(resumeTick) { Permissions.missingCritical(context) }
     var showCountdown by remember { mutableStateOf(false) }
+    // „Eigene Dauer“ im Countdown-Widget öffnet den Dialog
+    val countdownRequest by MainActivity.pendingCountdown.collectAsStateWithLifecycle()
+    LaunchedEffect(countdownRequest) {
+        if (countdownRequest) {
+            showCountdown = true
+            MainActivity.pendingCountdown.value = false
+        }
+    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -208,22 +217,7 @@ fun AlarmListScreen(
             onDismiss = { showCountdown = false },
             onStart = { minutes, sound ->
                 showCountdown = false
-                val at = System.currentTimeMillis() + minutes * 60_000L
-                val z = AlarmScheduler.zoned(at)
-                val saved = AlarmRepository.upsert(
-                    Alarm(
-                        hour = z.hour,
-                        minute = z.minute,
-                        exactAt = at,
-                        label = "Countdown $minutes Min.",
-                        rampSeconds = 10,
-                        ringtoneUri = if (sound.kind == CountdownSoundKind.TONE) sound.ringtoneUri else null,
-                        ringtoneTitle = if (sound.kind == CountdownSoundKind.TONE) sound.ringtoneTitle else null,
-                        streamUrl = if (sound.kind == CountdownSoundKind.RADIO) sound.streamUrl else null,
-                        streamName = if (sound.kind == CountdownSoundKind.RADIO) sound.streamName else null,
-                    )
-                )
-                AlarmScheduler.rescheduleAll(context)
+                val saved = Countdowns.start(context, minutes, sound)
                 onSaved(saved)
             },
         )
