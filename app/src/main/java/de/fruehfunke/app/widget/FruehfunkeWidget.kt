@@ -35,6 +35,7 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -62,6 +63,10 @@ class FruehfunkeWidget : GlanceAppWidget() {
         private val SMALL = DpSize(110.dp, 48.dp)
         private val MEDIUM = DpSize(180.dp, 110.dp)
         private val LARGE = DpSize(250.dp, 200.dp)
+        // breite Widgets (ab ca. 4 Spalten): zweispaltige Aufteilung
+        private val WIDE = DpSize(300.dp, 100.dp)
+        private val WIDE_TALL = DpSize(300.dp, 200.dp)
+        private val WIDE_XL = DpSize(300.dp, 280.dp)
 
         /** Alle Widgets neu zeichnen – nach jeder Änderung an Weckern oder Wetter. */
         suspend fun refresh(context: Context) {
@@ -71,7 +76,7 @@ class FruehfunkeWidget : GlanceAppWidget() {
         }
     }
 
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE, WIDE, WIDE_TALL, WIDE_XL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
@@ -112,8 +117,11 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
         .mapNotNull { a -> AlarmScheduler.nextTrigger(a, zNow)?.let { a to it } }
         .sortedBy { it.second }
     val next = upcoming.firstOrNull()
+    val later = upcoming.drop(1)
     val c = GlanceTheme.colors
     val compact = size.height < 100.dp
+    // Ab ca. 300 dp Breite zwei Spalten: links der nächste Wecker, rechts „Danach“ oder großes Wetter
+    val twoColumns = !compact && size.width >= 300.dp
 
     Column(
         modifier = GlanceModifier
@@ -124,108 +132,194 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
             .clickable(openApp(context)),
         verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_notification),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(c.primary),
-                modifier = GlanceModifier.size(if (compact) 22.dp else 18.dp),
-            )
-            Spacer(GlanceModifier.width(8.dp))
-            if (compact) {
-                // 2×1: alles in einer Zeile
-                if (next != null) {
-                    Text(
-                        TimeText.time(context, next.second),
-                        style = TextStyle(color = c.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold),
-                    )
-                    Spacer(GlanceModifier.width(8.dp))
-                    Remaining(next.second, now, c.onSurfaceVariant, 13f)
-                    if (size.width >= 250.dp) {
-                        Spacer(GlanceModifier.width(8.dp))
+        if (compact) {
+            CompactRow(next, now)
+            return@Column
+        }
+        if (twoColumns) {
+            Row(modifier = GlanceModifier.fillMaxSize()) {
+                Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+                    Header(next != null)
+                    Spacer(GlanceModifier.height(4.dp))
+                    NextAlarm(next, now, wide = true)
+                    // Wetter links nur, wenn rechts die folgenden Wecker stehen
+                    if (later.isNotEmpty() && weather != null) WeatherLine(weather)
+                }
+                Spacer(GlanceModifier.width(16.dp))
+                Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+                    if (later.isNotEmpty()) {
                         Text(
-                            dayLabel(context, next.first, next.second, now),
-                            style = TextStyle(color = c.onSurfaceVariant, fontSize = 13.sp),
-                            maxLines = 1,
+                            "Danach",
+                            style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                         )
+                        Spacer(GlanceModifier.height(4.dp))
+                        val rows = ((size.height.value - 34f) / 26f).toInt().coerceIn(1, 6)
+                        LaterRows(later.take(rows), now, withPrefix = false, rowPadding = 2.dp)
+                    } else if (weather != null) {
+                        BigWeather(weather)
                     }
-                } else {
-                    Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
                 }
-            } else {
-                Text(
-                    if (next != null) "Nächster Wecker" else "Frühfunke",
-                    style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                )
             }
+            return@Column
         }
-        if (compact) return@Column
 
+        Header(next != null)
         Spacer(GlanceModifier.height(4.dp))
-        if (next != null) {
-            // Restzeit neben der Uhrzeit; bei schmalem Widget (2 Spalten) kleinere Uhrzeit und ohne „noch“
-            val wide = size.width >= 250.dp
-            Row(verticalAlignment = Alignment.Bottom, modifier = GlanceModifier.fillMaxWidth()) {
-                Text(
-                    TimeText.time(context, next.second),
-                    style = TextStyle(
-                        color = c.primary,
-                        fontSize = if (wide) 40.sp else 28.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-                Spacer(GlanceModifier.width(if (wide) 10.dp else 6.dp))
-                Column(modifier = GlanceModifier.padding(bottom = if (wide) 8.dp else 5.dp)) {
-                    Remaining(next.second, now, c.primary, if (wide) 14f else 12f, withPrefix = wide)
-                }
-            }
-            Text(
-                dayLabel(context, next.first, next.second, now),
-                style = TextStyle(color = c.onSurface, fontSize = 14.sp),
-                maxLines = 1,
-            )
-        } else {
-            Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurface, fontSize = 18.sp))
-            Text("Tippen, um einen anzulegen", style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp))
-        }
+        NextAlarm(next, now, wide = size.width >= 250.dp)
+        if (weather != null) WeatherLine(weather)
 
-        if (weather != null) {
-            Spacer(GlanceModifier.height(6.dp))
-            Text(
-                "${weather.place} · ${weather.condNow} · ${weather.tempNow.roundToInt()}° " +
-                    "(${weather.min.roundToInt()}–${weather.max.roundToInt()}°)",
-                style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp),
-                maxLines = 1,
-            )
-        }
-
-        if (size.height >= 180.dp && upcoming.size > 1) {
+        if (size.height >= 180.dp && later.isNotEmpty()) {
             Spacer(GlanceModifier.height(10.dp))
             Text("Danach", style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium))
             val rows = ((size.height.value - 150f) / 34f).toInt().coerceIn(1, 5)
-            upcoming.drop(1).take(rows).forEach { (alarm, t) ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable(openApp(context, alarm.id)),
-                ) {
-                    Text(
-                        TimeText.time(context, t),
-                        style = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-                    )
-                    Spacer(GlanceModifier.width(8.dp))
-                    Remaining(t, now, c.onSurface, 13f, withPrefix = size.width >= 250.dp)
-                    Spacer(GlanceModifier.width(8.dp))
-                    Text(
-                        dayLabel(context, alarm, t, now),
-                        style = TextStyle(color = c.onSurfaceVariant, fontSize = 13.sp),
-                        maxLines = 1,
-                        modifier = GlanceModifier.defaultWeight(),
-                    )
-                }
+            LaterRows(later.take(rows), now, withPrefix = size.width >= 250.dp, rowPadding = 4.dp)
+        }
+    }
+}
+
+/** 2×1: Symbol, Uhrzeit, Restzeit (und bei Platz der Tag) in einer Zeile. */
+@Composable
+private fun CompactRow(next: Pair<Alarm, Long>?, now: Long) {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val c = GlanceTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_notification),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(c.primary),
+            modifier = GlanceModifier.size(22.dp),
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        if (next != null) {
+            Text(
+                TimeText.time(context, next.second),
+                style = TextStyle(color = c.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold),
+            )
+            Spacer(GlanceModifier.width(8.dp))
+            Remaining(next.second, now, c.onSurfaceVariant, 13f)
+            if (size.width >= 250.dp) {
+                Spacer(GlanceModifier.width(8.dp))
+                Text(
+                    dayLabel(context, next.first, next.second, now),
+                    style = TextStyle(color = c.onSurfaceVariant, fontSize = 13.sp),
+                    maxLines = 1,
+                )
             }
+        } else {
+            Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
+        }
+    }
+}
+
+@Composable
+private fun Header(hasNext: Boolean) {
+    val c = GlanceTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_notification),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(c.primary),
+            modifier = GlanceModifier.size(18.dp),
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        Text(
+            if (hasNext) "Nächster Wecker" else "Frühfunke",
+            style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+        )
+    }
+}
+
+/** Große Uhrzeit mit Restzeit daneben, darunter Tag/Name. Schmal: kleinere Uhrzeit, ohne „noch“. */
+@Composable
+private fun NextAlarm(next: Pair<Alarm, Long>?, now: Long, wide: Boolean) {
+    val context = LocalContext.current
+    val c = GlanceTheme.colors
+    if (next == null) {
+        Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurface, fontSize = 18.sp))
+        Text("Tippen, um einen anzulegen", style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp))
+        return
+    }
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            TimeText.time(context, next.second),
+            style = TextStyle(
+                color = c.primary,
+                fontSize = if (wide) 40.sp else 28.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        )
+        Spacer(GlanceModifier.width(if (wide) 10.dp else 6.dp))
+        Column(modifier = GlanceModifier.padding(bottom = if (wide) 8.dp else 5.dp)) {
+            Remaining(next.second, now, c.primary, if (wide) 14f else 12f, withPrefix = wide)
+        }
+    }
+    Text(
+        dayLabel(context, next.first, next.second, now),
+        style = TextStyle(color = c.onSurface, fontSize = 14.sp),
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun WeatherLine(weather: Weather.Report) {
+    Spacer(GlanceModifier.height(6.dp))
+    Text(
+        "${weather.place} · ${weather.condNow} · ${weather.tempNow.roundToInt()}° " +
+            "(${weather.min.roundToInt()}–${weather.max.roundToInt()}°)",
+        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+        maxLines = 1,
+    )
+}
+
+/** Rechte Spalte ohne weitere Wecker: Wetter groß. */
+@Composable
+private fun BigWeather(weather: Weather.Report) {
+    val c = GlanceTheme.colors
+    Text(
+        weather.place,
+        style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+        maxLines = 1,
+    )
+    Spacer(GlanceModifier.height(4.dp))
+    Text(
+        "${weather.tempNow.roundToInt()}°",
+        style = TextStyle(color = c.onSurface, fontSize = 36.sp, fontWeight = FontWeight.Bold),
+    )
+    Text(weather.condNow, style = TextStyle(color = c.onSurface, fontSize = 14.sp), maxLines = 1)
+    Text(
+        "${weather.min.roundToInt()}–${weather.max.roundToInt()}° · ${weather.condDay}",
+        style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp),
+        maxLines = 1,
+    )
+}
+
+/** Folgende Wecker: Uhrzeit, Restzeit, Tag/Name; Tipp öffnet den Editor des Weckers. */
+@Composable
+private fun LaterRows(items: List<Pair<Alarm, Long>>, now: Long, withPrefix: Boolean, rowPadding: androidx.compose.ui.unit.Dp) {
+    val context = LocalContext.current
+    val c = GlanceTheme.colors
+    items.forEach { (alarm, t) ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .padding(vertical = rowPadding)
+                .clickable(openApp(context, alarm.id)),
+        ) {
+            Text(
+                TimeText.time(context, t),
+                style = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+            )
+            Spacer(GlanceModifier.width(8.dp))
+            Remaining(t, now, c.onSurface, 13f, withPrefix = withPrefix)
+            Spacer(GlanceModifier.width(8.dp))
+            Text(
+                dayLabel(context, alarm, t, now),
+                style = TextStyle(color = c.onSurfaceVariant, fontSize = 13.sp),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight(),
+            )
         }
     }
 }
