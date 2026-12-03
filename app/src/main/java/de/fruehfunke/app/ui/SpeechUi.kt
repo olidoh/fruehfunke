@@ -4,6 +4,11 @@ import android.media.AudioAttributes
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Switch
+import de.fruehfunke.app.util.WeatherLocation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,6 +82,7 @@ fun SpeechSection() {
     val s by AppSettings.state.collectAsStateWithLifecycle()
     val weather by Weather.latest.collectAsStateWithLifecycle()
     var showPlaceSearch by remember { mutableStateOf(false) }
+    var locating by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
 
     // Vorschau-Stimme
@@ -143,9 +149,53 @@ fun SpeechSection() {
             }
             if (s.weatherName != null) {
                 TextButton(onClick = {
-                    AppSettings.update { it.copy(weatherName = null, weatherLat = null, weatherLon = null) }
+                    AppSettings.update {
+                        it.copy(weatherName = null, weatherLat = null, weatherLon = null, weatherUseLocation = false)
+                    }
                 }) { Text("Entfernen") }
             }
+        }
+        // Wetter-Ort aus dem ungefähren Standort (nur beim Öffnen der App bestimmt)
+        val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            if (ok) {
+                AppSettings.update { it.copy(weatherUseLocation = true) }
+                locating = true
+                scope.launch {
+                    WeatherLocation.updateIfEnabled(context)
+                    locating = false
+                }
+            } else {
+                Toast.makeText(context, "Ohne Standort-Freigabe bleibt der gesuchte Ort.", Toast.LENGTH_LONG).show()
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Aktuellen Standort verwenden", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Ungefährer Standort, wird beim Öffnen der App aktualisiert. Wetter von der nächstgelegenen DWD-Station.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (locating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+            Switch(
+                checked = s.weatherUseLocation,
+                onCheckedChange = { on ->
+                    if (!on) {
+                        AppSettings.update { it.copy(weatherUseLocation = false) }
+                    } else if (WeatherLocation.permitted(context)) {
+                        AppSettings.update { it.copy(weatherUseLocation = true) }
+                        locating = true
+                        scope.launch {
+                            WeatherLocation.updateIfEnabled(context)
+                            locating = false
+                        }
+                    } else {
+                        locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    }
+                },
+            )
         }
         Text(
             "Wetterdaten: Deutscher Wetterdienst (offene Daten über Bright Sky) · Ortssuche: Open-Meteo",
@@ -275,7 +325,9 @@ private fun PlaceSearchDialog(onDismiss: () -> Unit) {
                             Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    AppSettings.update { it.copy(weatherName = p.name, weatherLat = p.lat, weatherLon = p.lon) }
+                                    AppSettings.update {
+                                        it.copy(weatherName = p.name, weatherLat = p.lat, weatherLon = p.lon, weatherUseLocation = false)
+                                    }
                                     scope.launch { Weather.refresh(maxAgeMs = 0L) }
                                     onDismiss()
                                 }

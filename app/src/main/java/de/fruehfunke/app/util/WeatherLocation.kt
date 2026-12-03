@@ -1,0 +1,106 @@
+package de.fruehfunke.app.util
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
+import de.fruehfunke.app.data.AppSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.math.roundToLong
+
+/**
+ * Wetter-Ort aus dem ungefähren Gerätestandort (nur ACCESS_COARSE_LOCATION).
+ * Der Standort wird nur bestimmt, während die App geöffnet ist; Widget und Wecker nutzen danach
+ * die gespeicherten Koordinaten. Gespeichert und an Bright Sky gesendet werden nur auf
+ * zwei Nachkommastellen gerundete Koordinaten (ca. 1 km).
+ */
+object WeatherLocation {
+    fun permitted(context: Context): Boolean =
+        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Standort holen und als Wetter-Ort übernehmen, wenn „Aktueller Standort“ eingeschaltet ist.
+     * @return true, wenn sich der Ort geändert hat (dann wurde das Wetter neu geladen)
+     */
+    suspend fun updateIfEnabled(context: Context): Boolean {
+        if (!AppSettings.state.value.weatherUseLocation || !permitted(context)) return false
+        val loc = currentLocation(context) ?: return false
+        val lat = round2(loc.latitude)
+        val lon = round2(loc.longitude)
+        val name = placeName(context, lat, lon) ?: "Aktueller Standort"
+        val s = AppSettings.state.value
+        if (!s.weatherUseLocation) return false
+        if (s.weatherLat == lat && s.weatherLon == lon && s.weatherName == name) return false
+        AppSettings.update { it.copy(weatherName = name, weatherLat = lat, weatherLon = lon) }
+        Weather.refresh(maxAgeMs = 0L)
+        return true
+    }
+
+    private fun round2(v: Double) = (v * 100).roundToLong() / 100.0
+
+    @Suppress("MissingPermission")
+    private suspend fun currentLocation(context: Context): Location? {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        val providers = buildList {
+            if (Build.VERSION.SDK_INT >= 31) add(LocationManager.FUSED_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+            add(LocationManager.GPS_PROVIDER)
+        }.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        if (providers.isEmpty()) return null
+
+        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
+        // Ein höchstens 15 Minuten alter Standort reicht für das Wetter
+        if (last != null && System.currentTimeMillis() - last.time < 15 * 60_000L) return last
+        if (Build.VERSION.SDK_INT < 30) return last
+
+        val fresh = withTimeoutOrNull(20_000L) {
+            suspendCancellableCoroutine<Location?> { cont ->
+                val signal = android.os.CancellationSignal()
+                cont.invokeOnCancellation { signal.cancel() }
+                runCatching {
+                    lm.getCurrentLocation(providers.first(), signal, context.mainExecutor) { l ->
+                        if (cont.isActive) cont.resume(l)
+                    }
+                }.onFailure { if (cont.isActive) cont.resume(null) }
+            }
+        }
+        return fresh ?: last
+    }
+
+    /** „Duisburg-Huckingen“, „Duisburg“ oder null. */
+    private suspend fun placeName(context: Context, lat: Double, lon: Double): String? {
+        if (!Geocoder.isPresent()) return null
+        val geocoder = Geocoder(context, Locale.GERMANY)
+        val address = if (Build.VERSION.SDK_INT >= 33) {
+            withTimeoutOrNull(10_000L) {
+                suspendCancellableCoroutine { cont ->
+                    geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                        override fun onGeocode(addresses: MutableList<android.location.Address>) {
+                            if (cont.isActive) cont.resume(addresses.firstOrNull())
+                        }
+                        override fun onError(errorMessage: String?) {
+                            if (cont.isActive) cont.resume(null)
+                        }
+                    })
+                }
+            }
+        } else {
+            withContext(Dispatchers.IO) {
+                @Suppress("DEPRECATION")
+                runCatching { geocoder.getFromLocation(lat, lon, 1)?.firstOrNull() }.getOrNull()
+            }
+        } ?: return null
+        val city = address.locality ?: address.subAdminArea
+        val district = address.subLocality?.takeIf { it != city }
+        return listOfNotNull(city, district).joinToString("-").ifBlank { null }
+    }
+}

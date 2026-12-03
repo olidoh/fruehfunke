@@ -71,6 +71,9 @@ Unter *Richtlinien › App-Inhalte*:
 - **Datensicherheit:** keine Konten, keine Werbung, kein Tracking. Für das Wetter werden die Koordinaten des selbst
   gewählten Orts an Bright Sky (DWD-Daten) und für die Ortssuche der Suchbegriff an Open-Meteo gesendet – als
   „Ungefährer Standort“, Zweck „App-Funktionen“, nicht gespeichert, verschlüsselt übertragen.
+  Ab 1.0.39 optional auch der ungefähre Gerätestandort (Berechtigung `ACCESS_COARSE_LOCATION`, nur bei geöffneter
+  App, auf ca. 1 km gerundet) – fällt unter dieselbe Angabe „Ungefährer Standort“; Erhebung ist optional
+  (Nutzer schaltet „Aktuellen Standort verwenden“ selbst ein).
 - **Exakte Wecker (`USE_EXACT_ALARM`):** Kernfunktion „Wecker“.
 - **Vollbild-Benachrichtigungen (`USE_FULL_SCREEN_INTENT`):** Wecker.
 - **Vordergrunddienst `mediaPlayback`:** „Spielt Weckton bzw. Internetradio ab, solange der Wecker klingelt“,

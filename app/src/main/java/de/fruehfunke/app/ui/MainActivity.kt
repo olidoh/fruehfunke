@@ -133,7 +133,10 @@ private fun AppRoot() {
     }
 
     // Wetter beim Öffnen der App auffrischen, damit es beim Wecken schon vorliegt
-    LaunchedEffect(Unit) { de.fruehfunke.app.util.Weather.refresh() }
+    LaunchedEffect(Unit) {
+        // bei eingeschaltetem „Aktueller Standort“ zuerst den Ort auffrischen (lädt dann selbst das Wetter)
+        if (!de.fruehfunke.app.util.WeatherLocation.updateIfEnabled(context)) de.fruehfunke.app.util.Weather.refresh()
+    }
 
     BackHandler(enabled = route != "list") { route = "list" }
 

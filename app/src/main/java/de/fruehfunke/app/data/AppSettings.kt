@@ -44,6 +44,8 @@ data class SettingsState(
     val weatherName: String? = null,
     val weatherLat: Double? = null,
     val weatherLon: Double? = null,
+    /** Wetter-Ort aus dem ungefähren Gerätestandort statt aus der Ortssuche */
+    val weatherUseLocation: Boolean = false,
 )
 
 object AppSettings {
@@ -80,6 +82,7 @@ object AppSettings {
             weatherName = prefs.getString("weatherName", null),
             weatherLat = prefs.getString("weatherLat", null)?.toDoubleOrNull(),
             weatherLon = prefs.getString("weatherLon", null)?.toDoubleOrNull(),
+            weatherUseLocation = prefs.getBoolean("weatherUseLocation", false),
         )
     }
 
@@ -108,6 +111,7 @@ object AppSettings {
             .putString("weatherName", n.weatherName)
             .putString("weatherLat", n.weatherLat?.toString())
             .putString("weatherLon", n.weatherLon?.toString())
+            .putBoolean("weatherUseLocation", n.weatherUseLocation)
             .apply()
     }
 }
