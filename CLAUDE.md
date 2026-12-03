@@ -12,7 +12,11 @@
   Dateiname `.github/workflows/build.yml` (Laufnummer = versionCode).
 - Niemals lesen, ausgeben oder committen: `*.jks`, Keystore-Passwort, Dienstkonto-JSON. Secrets setzt nur der Nutzer.
 - Schlägt die Signaturprüfung fehl: abbrechen und melden, nichts „reparieren“.
-- Bringt eine Version neue Android-Berechtigungen mit, den Nutzer erinnern, die App im Intune Admin Center (Managed Google Play) neu zu genehmigen.
+- Neue Android-Berechtigungen: Seit Intune mit der Android Management API arbeitet (ab 2023), gibt es kein
+  „Neu genehmigen“ mehr – Apps werden in Intune nur ausgewählt und synchronisiert, Updates kommen ohne weiteren Schritt.
+  Den Nutzer stattdessen darauf hinweisen, dass eine Intune-Standardberechtigungsrichtlinie „Automatisch verweigern“
+  neue Laufzeit-Berechtigungen (z. B. Standort) blockiert; dann in der App-Konfiguration für Frühfunke freigeben.
+  Außerdem Datensicherheit in der Play Console und `pages/datenschutz/` prüfen.
 - Die App nie wieder öffentlich machen wollen: private Apps lassen sich nicht in öffentliche umwandeln.
 - Code: Kotlin + Jetpack Compose, Texte in der App auf Deutsch.
 - Store-Eintrag (Texte, Symbol, Grafik, Screenshots) liegt in `play/` und geht per Workflow `store-eintrag.yml` zu Google Play (`inputs[hochladen]=true`), siehe `docs/Veroeffentlichung.md`.
