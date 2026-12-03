@@ -2,13 +2,9 @@ package de.fruehfunke.app.widget
 
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
-import android.util.TypedValue
-import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,7 +17,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -68,10 +63,13 @@ class FruehfunkeWidget : GlanceAppWidget() {
         private val WIDE_TALL = DpSize(300.dp, 200.dp)
         private val WIDE_XL = DpSize(300.dp, 280.dp)
 
-        /** Alle Widgets neu zeichnen – nach jeder Änderung an Weckern oder Wetter. */
+        /** Alle Widgets neu zeichnen – nach jeder Änderung an Weckern oder Wetter und jede Minute. */
         suspend fun refresh(context: Context) {
             if (GlanceAppWidgetManager(context).getGlanceIds(FruehfunkeWidget::class.java).isNotEmpty()) {
                 FruehfunkeWidget().updateAll(context)
+                WidgetTicker.schedule(context)
+            } else {
+                WidgetTicker.cancel(context)
             }
         }
     }
@@ -97,6 +95,16 @@ class FruehfunkeWidget : GlanceAppWidget() {
 
 class FruehfunkeWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = FruehfunkeWidget()
+
+    override fun onUpdate(context: Context, appWidgetManager: android.appwidget.AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        WidgetTicker.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WidgetTicker.cancel(context)
+    }
 }
 
 private fun openApp(context: Context, editId: Int? = null) = actionStartActivity(
@@ -154,7 +162,7 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                         )
                         Spacer(GlanceModifier.height(4.dp))
                         val rows = ((size.height.value - 34f) / 26f).toInt().coerceIn(1, 6)
-                        LaterRows(later.take(rows), now, withPrefix = false, rowPadding = 2.dp)
+                        LaterRows(later.take(rows), now, rowPadding = 2.dp)
                     } else if (weather != null) {
                         BigWeather(weather)
                     }
@@ -172,7 +180,7 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
             Spacer(GlanceModifier.height(10.dp))
             Text("Danach", style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium))
             val rows = ((size.height.value - 150f) / 34f).toInt().coerceIn(1, 5)
-            LaterRows(later.take(rows), now, withPrefix = size.width >= 250.dp, rowPadding = 4.dp)
+            LaterRows(later.take(rows), now, rowPadding = 4.dp)
         }
     }
 }
@@ -230,7 +238,7 @@ private fun Header(hasNext: Boolean) {
     }
 }
 
-/** Große Uhrzeit mit Restzeit daneben, darunter Tag/Name. Schmal: kleinere Uhrzeit, ohne „noch“. */
+/** Große Uhrzeit mit Restzeit (zweizeilig) daneben, darunter Tag/Name. Schmal: kleinere Uhrzeit. */
 @Composable
 private fun NextAlarm(next: Pair<Alarm, Long>?, now: Long, wide: Boolean) {
     val context = LocalContext.current
@@ -250,8 +258,8 @@ private fun NextAlarm(next: Pair<Alarm, Long>?, now: Long, wide: Boolean) {
             ),
         )
         Spacer(GlanceModifier.width(if (wide) 10.dp else 6.dp))
-        Column(modifier = GlanceModifier.padding(bottom = if (wide) 8.dp else 5.dp)) {
-            Remaining(next.second, now, c.primary, if (wide) 14f else 12f, withPrefix = wide)
+        Column(modifier = GlanceModifier.padding(bottom = if (wide) 7.dp else 4.dp)) {
+            Remaining(next.second, now, c.primary, if (wide) 14f else 12f, stacked = true)
         }
     }
     Text(
@@ -296,7 +304,7 @@ private fun BigWeather(weather: Weather.Report) {
 
 /** Folgende Wecker: Uhrzeit, Restzeit, Tag/Name; Tipp öffnet den Editor des Weckers. */
 @Composable
-private fun LaterRows(items: List<Pair<Alarm, Long>>, now: Long, withPrefix: Boolean, rowPadding: androidx.compose.ui.unit.Dp) {
+private fun LaterRows(items: List<Pair<Alarm, Long>>, now: Long, rowPadding: androidx.compose.ui.unit.Dp) {
     val context = LocalContext.current
     val c = GlanceTheme.colors
     items.forEach { (alarm, t) ->
@@ -312,7 +320,7 @@ private fun LaterRows(items: List<Pair<Alarm, Long>>, now: Long, withPrefix: Boo
                 style = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium),
             )
             Spacer(GlanceModifier.width(8.dp))
-            Remaining(t, now, c.onSurface, 13f, withPrefix = withPrefix)
+            Remaining(t, now, c.onSurface, 13f)
             Spacer(GlanceModifier.width(8.dp))
             Text(
                 dayLabel(context, alarm, t, now),
@@ -333,38 +341,23 @@ private fun dayLabel(context: Context, alarm: Alarm, trigger: Long, now: Long): 
 }
 
 /**
- * Restzeit bis zum Wecker: unter 24 Stunden sekundengenau über einen Chronometer
- * („noch 7:42:10“, läuft ohne Widget-Aktualisierung weiter), darüber „noch 2 Tage 5 Std.“
- * (wird mit der halbstündlichen Aktualisierung nachgeführt).
+ * Restzeit bis zum Wecker wie in der App („in 10 Std. 46 Min.“, „in 1 Tag 11 Std.“), minutengenau.
+ * Das Widget wird dafür jede Minute neu gezeichnet (siehe [WidgetTicker]).
+ * [stacked]: zweizeilig („in 10 Std.“ / „46 Min.“) für den Platz neben der großen Uhrzeit.
  */
 @Composable
-private fun Remaining(trigger: Long, now: Long, color: ColorProvider, sizeSp: Float, withPrefix: Boolean = true) {
-    val prefix = if (withPrefix) "noch " else ""
-    val context = LocalContext.current
-    val diff = trigger - now
-    if (diff >= 24 * 60 * 60_000L) {
-        Text(
-            prefix + remainingText(diff),
-            style = TextStyle(color = color, fontSize = sizeSp.sp),
-            maxLines = 1,
-        )
+private fun Remaining(trigger: Long, now: Long, color: ColorProvider, sizeSp: Float, stacked: Boolean = false) {
+    val text = TimeText.remaining(trigger - now)
+    val style = TextStyle(color = color, fontSize = sizeSp.sp)
+    if (!stacked) {
+        Text(text, style = style, maxLines = 1)
         return
     }
-    val base = SystemClock.elapsedRealtime() + diff
-    val rv = RemoteViews(context.packageName, R.layout.widget_next_chrono).apply {
-        setChronometer(R.id.next_chrono, base, prefix + "%s", true)
-        setChronometerCountDown(R.id.next_chrono, true)
-        setTextColor(R.id.next_chrono, color.getColor(context).toArgb())
-        setTextViewTextSize(R.id.next_chrono, TypedValue.COMPLEX_UNIT_SP, sizeSp)
+    // in zwei Zeilen teilen: „in“ + erster Teil, Rest darunter
+    val words = text.split(" ")
+    val cut = if (words.size > 3) 3 else words.size
+    Column {
+        Text(words.take(cut).joinToString(" "), style = style, maxLines = 1)
+        if (cut < words.size) Text(words.drop(cut).joinToString(" "), style = style, maxLines = 1)
     }
-    AndroidRemoteViews(rv)
-}
-
-/** „1 Tag 3 Std.“, „2 Tage“ – nur für Restzeiten ab 24 Stunden. */
-internal fun remainingText(diffMs: Long): String {
-    val totalHours = diffMs / (60 * 60_000L)
-    val days = totalHours / 24
-    val hours = totalHours % 24
-    val d = if (days == 1L) "1 Tag" else "$days Tage"
-    return if (hours == 0L) d else "$d $hours Std."
 }

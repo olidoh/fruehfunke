@@ -97,6 +97,10 @@
         </receiver>
 
         <receiver
+            android:name=".widget.WidgetTickReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.CountdownWidgetReceiver"
             android:exported="true"
             android:label="Frühfunke Countdown">
