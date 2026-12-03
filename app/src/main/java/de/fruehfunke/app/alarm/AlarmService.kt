@@ -13,16 +13,15 @@ import android.media.MediaPlayer
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.os.PowerManager
 import android.os.SystemClock
-import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -33,6 +32,7 @@ import de.fruehfunke.app.data.AlarmRepository
 import de.fruehfunke.app.data.AppSettings
 import de.fruehfunke.app.data.GestureAction
 import de.fruehfunke.app.ui.RingingActivity
+import de.fruehfunke.app.util.Haptics
 import de.fruehfunke.app.util.Sounds
 import de.fruehfunke.app.util.SpeechText
 import de.fruehfunke.app.util.StreamResolver
@@ -109,11 +109,7 @@ class AlarmService : Service() {
     private fun ring(id: Int) {
         val alarm = AlarmRepository.get(id)
         // Muss sofort passieren, sonst beendet Android den Dienst.
-        startForeground(
-            Notifications.RINGING_ID,
-            Notifications.ringing(this, alarm),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-        )
+        startForegroundCompat(Notifications.ringing(this, alarm))
         if (alarm == null) {
             if (currentId < 0) shutdown()
             return
@@ -146,11 +142,7 @@ class AlarmService : Service() {
             snoozeCount = ringing.snoozeCount,
             source = ringing.streamName?.let { "Radio: $it · verbinde …" } ?: "",
         )
-        startForeground(
-            Notifications.RINGING_ID,
-            Notifications.ringing(this, ringing),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-        )
+        startForegroundCompat(Notifications.ringing(this, ringing))
 
         val pm = getSystemService(PowerManager::class.java)
         wakeLock?.let { if (it.isHeld) it.release() }
@@ -298,7 +290,11 @@ class AlarmService : Service() {
                     }
                 }
             }
-            registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            }
             screenOffReceiver = receiver
         }
     }
@@ -469,7 +465,10 @@ class AlarmService : Service() {
     private fun acquireWifiLock() {
         val wm = applicationContext.getSystemService(WifiManager::class.java) ?: return
         wifiLock = runCatching {
-            wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "Fruehfunke:radio").apply {
+            @Suppress("DEPRECATION")
+            val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            wm.createWifiLock(mode, "Fruehfunke:radio").apply {
                 setReferenceCounted(false)
                 acquire()
             }
@@ -482,12 +481,18 @@ class AlarmService : Service() {
     }
 
     private fun startVibration() {
-        val v = getSystemService(VibratorManager::class.java).defaultVibrator
+        val v = Haptics.vibrator(this) ?: return
         vibrator = v
-        v.vibrate(
-            VibrationEffect.createWaveform(longArrayOf(0, 700, 500), 0),
-            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
-        )
+        Haptics.vibrateAlarm(v, VibrationEffect.createWaveform(longArrayOf(0, 700, 500), 0))
+    }
+
+    /** Vordergrund-Dienst starten; der Diensttyp existiert erst ab Android 10. */
+    private fun startForegroundCompat(notification: android.app.Notification) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(Notifications.RINGING_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } else {
+            startForeground(Notifications.RINGING_ID, notification)
+        }
     }
 
     private fun stopPlayback() {

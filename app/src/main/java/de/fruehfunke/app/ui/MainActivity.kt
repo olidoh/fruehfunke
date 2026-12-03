@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
     private fun handleImportIntent(intent: Intent?) {
         val uri: Uri = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data
-            Intent.ACTION_SEND -> intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            Intent.ACTION_SEND -> de.fruehfunke.app.util.Compat.uriExtra(intent, Intent.EXTRA_STREAM)
             else -> null
         } ?: return
         runCatching { Backup.read(this, uri) }
@@ -127,7 +127,7 @@ private fun AppRoot() {
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
-        if (!Permissions.granted(context, Perm.NOTIFICATIONS)) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !Permissions.granted(context, Perm.NOTIFICATIONS)) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }

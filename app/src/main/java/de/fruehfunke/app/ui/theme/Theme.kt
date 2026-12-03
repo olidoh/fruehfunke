@@ -79,9 +79,10 @@ fun FruehfunkeTheme(content: @Composable () -> Unit) {
         ThemeMode.DARK -> true
     }
     val context = LocalContext.current
+    val dynamic = settings.dynamicColor && android.os.Build.VERSION.SDK_INT >= 31
     val scheme = when {
-        settings.dynamicColor && dark -> dynamicDarkColorScheme(context)
-        settings.dynamicColor -> dynamicLightColorScheme(context)
+        dynamic && dark -> dynamicDarkColorScheme(context)
+        dynamic -> dynamicLightColorScheme(context)
         dark -> DarkScheme
         else -> LightScheme
     }

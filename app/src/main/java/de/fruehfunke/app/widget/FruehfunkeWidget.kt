@@ -2,9 +2,13 @@ package de.fruehfunke.app.widget
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.util.TypedValue
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,6 +21,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -39,6 +44,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import de.fruehfunke.app.R
 import de.fruehfunke.app.alarm.AlarmScheduler
 import de.fruehfunke.app.data.Alarm
@@ -134,11 +140,15 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                         style = TextStyle(color = c.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold),
                     )
                     Spacer(GlanceModifier.width(8.dp))
-                    Text(
-                        dayLabel(context, next.first, next.second, now),
-                        style = TextStyle(color = c.onSurfaceVariant, fontSize = 13.sp),
-                        maxLines = 1,
-                    )
+                    Remaining(next.second, now, c.onSurfaceVariant, 13f)
+                    if (size.width >= 250.dp) {
+                        Spacer(GlanceModifier.width(8.dp))
+                        Text(
+                            dayLabel(context, next.first, next.second, now),
+                            style = TextStyle(color = c.onSurfaceVariant, fontSize = 13.sp),
+                            maxLines = 1,
+                        )
+                    }
                 } else {
                     Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
                 }
@@ -162,6 +172,7 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                 style = TextStyle(color = c.onSurface, fontSize = 14.sp),
                 maxLines = 1,
             )
+            Remaining(next.second, now, c.primary, 14f)
         } else {
             Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurface, fontSize = 18.sp))
             Text("Tippen, um einen anzulegen", style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp))
@@ -211,4 +222,40 @@ private fun dayLabel(context: Context, alarm: Alarm, trigger: Long, now: Long): 
     val day = TimeText.dayAndTime(context, trigger).substringBeforeLast(",")
     return listOfNotNull(day, alarm.label.takeIf { it.isNotBlank() }, alarm.streamName?.let { "Radio" })
         .joinToString(" · ")
+}
+
+/**
+ * Restzeit bis zum Wecker: unter 24 Stunden sekundengenau über einen Chronometer
+ * („noch 7:42:10“, läuft ohne Widget-Aktualisierung weiter), darüber „noch 2 Tage 5 Std.“
+ * (wird mit der halbstündlichen Aktualisierung nachgeführt).
+ */
+@Composable
+private fun Remaining(trigger: Long, now: Long, color: ColorProvider, sizeSp: Float) {
+    val context = LocalContext.current
+    val diff = trigger - now
+    if (diff >= 24 * 60 * 60_000L) {
+        Text(
+            "noch " + remainingText(diff),
+            style = TextStyle(color = color, fontSize = sizeSp.sp),
+            maxLines = 1,
+        )
+        return
+    }
+    val base = SystemClock.elapsedRealtime() + diff
+    val rv = RemoteViews(context.packageName, R.layout.widget_next_chrono).apply {
+        setChronometer(R.id.next_chrono, base, "noch %s", true)
+        setChronometerCountDown(R.id.next_chrono, true)
+        setTextColor(R.id.next_chrono, color.getColor(context).toArgb())
+        setTextViewTextSize(R.id.next_chrono, TypedValue.COMPLEX_UNIT_SP, sizeSp)
+    }
+    AndroidRemoteViews(rv)
+}
+
+/** „1 Tag 3 Std.“, „2 Tage“ – nur für Restzeiten ab 24 Stunden. */
+internal fun remainingText(diffMs: Long): String {
+    val totalHours = diffMs / (60 * 60_000L)
+    val days = totalHours / 24
+    val hours = totalHours % 24
+    val d = if (days == 1L) "1 Tag" else "$days Tage"
+    return if (hours == 0L) d else "$d $hours Std."
 }

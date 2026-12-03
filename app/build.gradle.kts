@@ -13,6 +13,9 @@ val hasReleaseKey = keystorePath != null && file(keystorePath).exists()
 // versionCode = Laufnummer des Workflows "Bauen & veröffentlichen" – steigt immer, wie Google Play es verlangt
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 val baseVersion = (project.findProperty("fruehfunke.version") as String?) ?: "1.0"
+// Variante für alte Geräte (Android 8.0): nur lokal bauen mit -Pfruehfunke.legacy=true,
+// die APK wird nicht auf GitHub/Google Play veröffentlicht.
+val legacy = (project.findProperty("fruehfunke.legacy") as String?) == "true"
 
 android {
     namespace = "de.fruehfunke.app"
@@ -20,10 +23,10 @@ android {
 
     defaultConfig {
         applicationId = "de.fruehfunke.app"
-        minSdk = 33
+        minSdk = if (legacy) 26 else 33
         targetSdk = 36
         versionCode = buildNumber
-        versionName = "$baseVersion.$buildNumber"
+        versionName = "$baseVersion.$buildNumber" + if (legacy) "-alt" else ""
     }
 
     signingConfigs {

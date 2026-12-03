@@ -99,7 +99,7 @@ fun EditAlarmScreen(
 
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == Activity.RESULT_OK) {
-            val uri = res.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+            val uri = res.data?.let { de.fruehfunke.app.util.Compat.uriExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI) }
             draft = draft.copy(
                 ringtoneUri = uri?.toString(),
                 ringtoneTitle = uri?.let { Sounds.ringtoneTitle(context, it) },

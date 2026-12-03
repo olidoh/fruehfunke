@@ -20,11 +20,13 @@ enum class Perm(val title: String, val description: String, val critical: Boolea
 
 object Permissions {
     fun granted(context: Context, p: Perm): Boolean = when (p) {
-        Perm.NOTIFICATIONS -> context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+        Perm.NOTIFICATIONS -> if (Build.VERSION.SDK_INT >= 33)
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        else context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
         Perm.FULL_SCREEN -> if (Build.VERSION.SDK_INT >= 34)
             context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent() else true
-        Perm.EXACT_ALARMS -> context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+        Perm.EXACT_ALARMS -> if (Build.VERSION.SDK_INT >= 31)
+            context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() else true
         Perm.BATTERY -> context.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(context.packageName)
     }
@@ -40,7 +42,9 @@ object Permissions {
             Perm.FULL_SCREEN -> if (Build.VERSION.SDK_INT >= 34)
                 Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg)
             else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
-            Perm.EXACT_ALARMS -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg)
+            Perm.EXACT_ALARMS -> if (Build.VERSION.SDK_INT >= 31)
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg)
+            else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
             Perm.BATTERY -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
         }
     }

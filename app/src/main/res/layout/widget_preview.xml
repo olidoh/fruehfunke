@@ -27,6 +27,12 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:text="noch 7:42:10"
+        android:textColor="#FFFFB77C"
+        android:textSize="14sp" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="Bonn · bedeckt · 4° (2–9°)"
         android:textColor="#FFD7C3B6"
