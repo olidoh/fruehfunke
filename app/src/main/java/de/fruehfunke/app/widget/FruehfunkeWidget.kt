@@ -152,12 +152,9 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                 } else {
                     Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
                 }
-            } else if (next != null) {
-                // Restzeit in der Kopfzeile, damit unten Platz für das Wetter bleibt
-                Remaining(next.second, now, c.onSurfaceVariant, 13f)
             } else {
                 Text(
-                    "Frühfunke",
+                    if (next != null) "Nächster Wecker" else "Frühfunke",
                     style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                 )
             }
@@ -166,10 +163,22 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
 
         Spacer(GlanceModifier.height(4.dp))
         if (next != null) {
-            Text(
-                TimeText.time(context, next.second),
-                style = TextStyle(color = c.primary, fontSize = 40.sp, fontWeight = FontWeight.Bold),
-            )
+            // Restzeit neben der Uhrzeit; bei schmalem Widget (2 Spalten) kleinere Uhrzeit und ohne „noch“
+            val wide = size.width >= 250.dp
+            Row(verticalAlignment = Alignment.Bottom, modifier = GlanceModifier.fillMaxWidth()) {
+                Text(
+                    TimeText.time(context, next.second),
+                    style = TextStyle(
+                        color = c.primary,
+                        fontSize = if (wide) 40.sp else 28.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+                Spacer(GlanceModifier.width(if (wide) 10.dp else 6.dp))
+                Column(modifier = GlanceModifier.padding(bottom = if (wide) 8.dp else 5.dp)) {
+                    Remaining(next.second, now, c.primary, if (wide) 14f else 12f, withPrefix = wide)
+                }
+            }
             Text(
                 dayLabel(context, next.first, next.second, now),
                 style = TextStyle(color = c.onSurface, fontSize = 14.sp),
@@ -206,11 +215,14 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                         TimeText.time(context, t),
                         style = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium),
                     )
-                    Spacer(GlanceModifier.width(10.dp))
+                    Spacer(GlanceModifier.width(8.dp))
+                    Remaining(t, now, c.onSurface, 13f, withPrefix = size.width >= 250.dp)
+                    Spacer(GlanceModifier.width(8.dp))
                     Text(
                         dayLabel(context, alarm, t, now),
                         style = TextStyle(color = c.onSurfaceVariant, fontSize = 13.sp),
                         maxLines = 1,
+                        modifier = GlanceModifier.defaultWeight(),
                     )
                 }
             }
@@ -232,12 +244,13 @@ private fun dayLabel(context: Context, alarm: Alarm, trigger: Long, now: Long): 
  * (wird mit der halbstündlichen Aktualisierung nachgeführt).
  */
 @Composable
-private fun Remaining(trigger: Long, now: Long, color: ColorProvider, sizeSp: Float) {
+private fun Remaining(trigger: Long, now: Long, color: ColorProvider, sizeSp: Float, withPrefix: Boolean = true) {
+    val prefix = if (withPrefix) "noch " else ""
     val context = LocalContext.current
     val diff = trigger - now
     if (diff >= 24 * 60 * 60_000L) {
         Text(
-            "noch " + remainingText(diff),
+            prefix + remainingText(diff),
             style = TextStyle(color = color, fontSize = sizeSp.sp),
             maxLines = 1,
         )
@@ -245,7 +258,7 @@ private fun Remaining(trigger: Long, now: Long, color: ColorProvider, sizeSp: Fl
     }
     val base = SystemClock.elapsedRealtime() + diff
     val rv = RemoteViews(context.packageName, R.layout.widget_next_chrono).apply {
-        setChronometer(R.id.next_chrono, base, "noch %s", true)
+        setChronometer(R.id.next_chrono, base, prefix + "%s", true)
         setChronometerCountDown(R.id.next_chrono, true)
         setTextColor(R.id.next_chrono, color.getColor(context).toArgb())
         setTextViewTextSize(R.id.next_chrono, TypedValue.COMPLEX_UNIT_SP, sizeSp)
