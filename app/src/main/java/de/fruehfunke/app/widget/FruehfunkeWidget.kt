@@ -87,6 +87,7 @@ class FruehfunkeWidget : GlanceAppWidget() {
                     weather = weather?.takeIf {
                         it.place == settings.weatherName && System.currentTimeMillis() - it.fetchedAt < 3 * 60 * 60_000L
                     },
+                    useLocation = settings.weatherUseLocation,
                 )
             }
         }
@@ -116,7 +117,7 @@ private fun openApp(context: Context, editId: Int? = null) = actionStartActivity
 )
 
 @Composable
-private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
+private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?, useLocation: Boolean) {
     val context = LocalContext.current
     val size = LocalSize.current
     val now = System.currentTimeMillis()
@@ -151,7 +152,7 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                     Spacer(GlanceModifier.height(4.dp))
                     NextAlarm(next, now, wide = true)
                     // Wetter links nur, wenn rechts die folgenden Wecker stehen
-                    if (later.isNotEmpty() && weather != null) WeatherLine(weather)
+                    if (later.isNotEmpty() && weather != null) WeatherLine(weather, useLocation)
                 }
                 Spacer(GlanceModifier.width(16.dp))
                 Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
@@ -164,7 +165,7 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                         val rows = ((size.height.value - 34f) / 26f).toInt().coerceIn(1, 6)
                         LaterRows(later.take(rows), now, rowPadding = 2.dp)
                     } else if (weather != null) {
-                        BigWeather(weather)
+                        BigWeather(weather, useLocation)
                     }
                 }
             }
@@ -174,7 +175,7 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
         Header(next != null)
         Spacer(GlanceModifier.height(4.dp))
         NextAlarm(next, now, wide = size.width >= 250.dp)
-        if (weather != null) WeatherLine(weather)
+        if (weather != null) WeatherLine(weather, useLocation)
 
         if (size.height >= 180.dp && later.isNotEmpty()) {
             Spacer(GlanceModifier.height(10.dp))
@@ -270,25 +271,55 @@ private fun NextAlarm(next: Pair<Alarm, Long>?, now: Long, wide: Boolean) {
 }
 
 @Composable
-private fun WeatherLine(weather: Weather.Report) {
+private fun WeatherLine(weather: Weather.Report, useLocation: Boolean) {
     Spacer(GlanceModifier.height(6.dp))
-    Text(
-        "${weather.place} · ${weather.condNow} · ${weather.tempNow.roundToInt()}° " +
-            "(${weather.min.roundToInt()}–${weather.max.roundToInt()}°)",
-        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
-        maxLines = 1,
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
+        Text(
+            "${weather.place} · ${weather.condNow} · ${weather.tempNow.roundToInt()}° " +
+                "(${weather.min.roundToInt()}–${weather.max.roundToInt()}°)",
+            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+            maxLines = 1,
+            modifier = GlanceModifier.defaultWeight(),
+        )
+        if (useLocation) LocationButton()
+    }
+}
+
+/** Knopf „Standort aktualisieren“ – nur bei eingeschaltetem „Aktuellen Standort verwenden“. */
+@Composable
+private fun LocationButton() {
+    val context = LocalContext.current
+    Spacer(GlanceModifier.width(6.dp))
+    Image(
+        provider = ImageProvider(R.drawable.ic_my_location),
+        contentDescription = "Standort und Wetter aktualisieren",
+        colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+        modifier = GlanceModifier
+            .size(28.dp)
+            .padding(4.dp)
+            .cornerRadius(14.dp)
+            .clickable(
+                actionStartActivity(
+                    Intent(context, de.fruehfunke.app.ui.WeatherLocationActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                )
+            ),
     )
 }
 
 /** Rechte Spalte ohne weitere Wecker: Wetter groß. */
 @Composable
-private fun BigWeather(weather: Weather.Report) {
+private fun BigWeather(weather: Weather.Report, useLocation: Boolean) {
     val c = GlanceTheme.colors
-    Text(
-        weather.place,
-        style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-        maxLines = 1,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
+        Text(
+            weather.place,
+            style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            maxLines = 1,
+            modifier = GlanceModifier.defaultWeight(),
+        )
+        if (useLocation) LocationButton()
+    }
     Spacer(GlanceModifier.height(4.dp))
     Text(
         "${weather.tempNow.roundToInt()}°",

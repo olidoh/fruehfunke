@@ -50,6 +50,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Standort-Knopf im Widget: bestimmt den Standort (sichtbar = erlaubt) und lädt das Wetter -->
+        <activity
+            android:name=".ui.WeatherLocationActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Fruehfunke.Transparent" />
+
         <!-- Countdown-Symbole: Tipp startet den Countdown; in der Widget-Liste als „Countdown-Symbol“ -->
         <activity
             android:name=".ui.CountdownShortcutActivity"

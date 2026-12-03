@@ -28,11 +28,12 @@ object WeatherLocation {
 
     /**
      * Standort holen und als Wetter-Ort übernehmen, wenn „Aktueller Standort“ eingeschaltet ist.
+     * @param fresh true = nicht auf einen bis zu 15 Minuten alten Standort zurückgreifen (Knopf im Widget)
      * @return true, wenn sich der Ort geändert hat (dann wurde das Wetter neu geladen)
      */
-    suspend fun updateIfEnabled(context: Context): Boolean {
+    suspend fun updateIfEnabled(context: Context, fresh: Boolean = false): Boolean {
         if (!AppSettings.state.value.weatherUseLocation || !permitted(context)) return false
-        val loc = currentLocation(context) ?: return false
+        val loc = currentLocation(context, fresh) ?: return false
         val lat = round2(loc.latitude)
         val lon = round2(loc.longitude)
         val name = placeName(context, lat, lon) ?: "Aktueller Standort"
@@ -47,7 +48,7 @@ object WeatherLocation {
     private fun round2(v: Double) = (v * 100).roundToLong() / 100.0
 
     @Suppress("MissingPermission")
-    private suspend fun currentLocation(context: Context): Location? {
+    private suspend fun currentLocation(context: Context, fresh: Boolean): Location? {
         val lm = context.getSystemService(LocationManager::class.java) ?: return null
         val providers = buildList {
             if (Build.VERSION.SDK_INT >= 31) add(LocationManager.FUSED_PROVIDER)
@@ -59,10 +60,10 @@ object WeatherLocation {
         val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
             .maxByOrNull { it.time }
         // Ein höchstens 15 Minuten alter Standort reicht für das Wetter
-        if (last != null && System.currentTimeMillis() - last.time < 15 * 60_000L) return last
+        if (!fresh && last != null && System.currentTimeMillis() - last.time < 15 * 60_000L) return last
         if (Build.VERSION.SDK_INT < 30) return last
 
-        val fresh = withTimeoutOrNull(20_000L) {
+        val current = withTimeoutOrNull(20_000L) {
             suspendCancellableCoroutine<Location?> { cont ->
                 val signal = android.os.CancellationSignal()
                 cont.invokeOnCancellation { signal.cancel() }
@@ -73,7 +74,7 @@ object WeatherLocation {
                 }.onFailure { if (cont.isActive) cont.resume(null) }
             }
         }
-        return fresh ?: last
+        return current ?: last
     }
 
     /** „Duisburg-Huckingen“, „Duisburg“ oder null. */
