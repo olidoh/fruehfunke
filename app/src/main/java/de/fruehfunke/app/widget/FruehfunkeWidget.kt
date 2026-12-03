@@ -152,9 +152,12 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                 } else {
                     Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurfaceVariant, fontSize = 14.sp))
                 }
+            } else if (next != null) {
+                // Restzeit in der Kopfzeile, damit unten Platz für das Wetter bleibt
+                Remaining(next.second, now, c.onSurfaceVariant, 13f)
             } else {
                 Text(
-                    if (next != null) "Nächster Wecker" else "Frühfunke",
+                    "Frühfunke",
                     style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                 )
             }
@@ -172,7 +175,6 @@ private fun WidgetContent(alarms: List<Alarm>, weather: Weather.Report?) {
                 style = TextStyle(color = c.onSurface, fontSize = 14.sp),
                 maxLines = 1,
             )
-            Remaining(next.second, now, c.primary, 14f)
         } else {
             Text("Kein Wecker aktiv", style = TextStyle(color = c.onSurface, fontSize = 18.sp))
             Text("Tippen, um einen anzulegen", style = TextStyle(color = c.onSurfaceVariant, fontSize = 12.sp))

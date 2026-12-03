@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Nächster Wecker"
+        android:text="noch 7:42:10"
         android:textColor="#FFD7C3B6"
         android:textSize="12sp" />
     <TextView
@@ -23,12 +23,6 @@
         android:layout_height="wrap_content"
         android:text="Morgen · Arbeit"
         android:textColor="#FFF0DFD4"
-        android:textSize="14sp" />
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="noch 7:42:10"
-        android:textColor="#FFFFB77C"
         android:textSize="14sp" />
     <TextView
         android:layout_width="wrap_content"
