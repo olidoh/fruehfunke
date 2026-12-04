@@ -52,7 +52,7 @@ E-Mail: <a class="em" href="#" data-k="114.118.117.123.104.114.123.71.118.115.11
 
 <div class="kurz"><strong>Kurz gesagt</strong><ul>
 <li>Wecker, Sender und Einstellungen bleiben auf Ihrem Gerät.</li>
-<li>Für das Wetter werden nur der gesuchte Ortsname bzw. – wenn Sie „Aktuellen Standort verwenden“ einschalten – der auf etwa 1 km gerundete ungefähre Standort an Wetterdienste gesendet.</li>
+<li>Für das Wetter werden nur der gesuchte Ortsname bzw. – wenn Sie als Wetter-Ort den Standort wählen – der auf etwa 1 km gerundete ungefähre Standort an Wetterdienste gesendet.</li>
 <li>Keine Werbung, kein Tracking, kein Benutzerkonto, kein eigener Server.</li>
 </ul></div>
 
@@ -69,9 +69,11 @@ E-Mail: <a class="em" href="#" data-k="114.118.117.123.104.114.123.71.118.115.11
 <li>den eingegebenen Ortsnamen an den Suchdienst von <a href="https://open-meteo.com">Open-Meteo</a> (<code>geocoding-api.open-meteo.com</code>), um die Koordinaten zu ermitteln,</li>
 <li>die Koordinaten dieses Orts an <a href="https://brightsky.dev">Bright Sky</a> (<code>api.brightsky.dev</code>), um die offenen Wetterdaten des Deutschen Wetterdienstes abzurufen.</li>
 </ul>
-<p>Schalten Sie stattdessen <strong>„Aktuellen Standort verwenden“</strong> ein (nur nach Ihrer Freigabe in Android), gilt Folgendes:</p>
+<p>Wählen Sie unter <strong>„Wetter-Ort“</strong> stattdessen <strong>„Per Knopf“</strong> oder <strong>„Automatisch“</strong> (nur nach Ihrer Freigabe in Android), gilt Folgendes:</p>
 <ul>
-<li>Die App fragt nur den <strong>ungefähren</strong> Standort ab (Android-Berechtigung „ungefährer Standort“), und nur, während die App geöffnet ist – nie im Hintergrund.</li>
+<li>Die App fragt nur den <strong>ungefähren</strong> Standort ab (Android-Berechtigung „ungefährer Standort“), nie den genauen.</li>
+<li><strong>„Per Knopf“:</strong> Der Standort wird nur beim Öffnen der App und beim Tippen auf den Standort-Knopf im Widget bestimmt – nie im Hintergrund.</li>
+<li><strong>„Automatisch“:</strong> Damit das Widget den Ort selbst auffrischen kann, braucht die App zusätzlich die Freigabe „Standort immer zulassen“ (Standort im Hintergrund). Die App fragt den Standort dann nur bei eingeschaltetem Display ab, höchstens alle 15 Minuten, und nur für das Wetter.</li>
 <li>Die Koordinaten werden auf zwei Nachkommastellen (etwa 1 km) gerundet, als Wetterort auf dem Gerät gespeichert und an <a href="https://brightsky.dev">Bright Sky</a> gesendet, um das Wetter der nächstgelegenen Station des Deutschen Wetterdienstes abzurufen.</li>
 <li>Um dem Standort einen Ortsnamen zu geben (z. B. „Duisburg-Huckingen“), nutzt die App den Ortsdienst von Android (Geocoder). Dieser wird vom Gerätehersteller bzw. von Google bereitgestellt; es gelten deren Datenschutzbestimmungen.</li>
 <li>Die Standortbestimmung selbst übernimmt Android (bei den meisten Geräten mit den Google-Standortdiensten).</li>
@@ -91,10 +93,11 @@ E-Mail: <a class="em" href="#" data-k="114.118.117.123.104.114.123.71.118.115.11
 <tr><td>Benachrichtigungen, exakte Wecker, Vollbild-Anzeige</td><td>Pünktlich wecken und den Weckbildschirm auch auf dem Sperrbildschirm zeigen.</td></tr>
 <tr><td>Start nach dem Hochfahren</td><td>Wecker nach einem Neustart wieder einplanen.</td></tr>
 <tr><td>Vordergrunddienst (Medienwiedergabe), Wach halten, Vibration</td><td>Weckton und Ansage abspielen, auch wenn der Bildschirm aus ist.</td></tr>
-<tr><td>Ungefährer Standort (nur nach Freigabe)</td><td>Wetter der nächstgelegenen DWD-Station, wenn „Aktuellen Standort verwenden“ eingeschaltet ist; nur bei geöffneter App.</td></tr>
+<tr><td>Ungefährer Standort (nur nach Freigabe)</td><td>Wetter der nächstgelegenen DWD-Station bei Wetter-Ort „Per Knopf“ oder „Automatisch“.</td></tr>
+<tr><td>Standort im Hintergrund (nur nach Freigabe „Immer zulassen“)</td><td>Nur bei Wetter-Ort „Automatisch“: Widget frischt den ungefähren Standort bei eingeschaltetem Display auf, höchstens alle 15 Minuten.</td></tr>
 <tr><td>Internet, Netzwerk- und WLAN-Status</td><td>Wetter und Radiosender abrufen; erkennen, ob eine Verbindung besteht, um sonst auf den Ersatz-Weckton zu wechseln.</td></tr>
 </table>
-<p>Die App fragt nicht nach dem genauen Standort, Standort im Hintergrund, Kontakten, Kamera oder Mikrofon.</p>
+<p>Die App fragt nicht nach dem genauen Standort, Kontakten, Kamera oder Mikrofon.</p>
 
 
 <h2>Bezug und Verteilung der App</h2>

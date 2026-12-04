@@ -21,7 +21,7 @@ class WeatherLocationActivity : ComponentActivity() {
         lifecycleScope.launch {
             val msg = when {
                 !AppSettings.state.value.weatherUseLocation ->
-                    "„Aktuellen Standort verwenden“ ist in Frühfunke ausgeschaltet."
+                    "Wetter-Ort ist in Frühfunke auf „Fester Ort“ gestellt."
                 !WeatherLocation.permitted(this@WeatherLocationActivity) ->
                     "Keine Standort-Freigabe – bitte in Frühfunke unter „Sprechende Uhr & Wetter“ einschalten."
                 else -> {

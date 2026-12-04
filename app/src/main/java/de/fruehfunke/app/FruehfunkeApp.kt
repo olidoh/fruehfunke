@@ -38,7 +38,7 @@ class FruehfunkeApp : Application() {
     private fun startWidgetUpdates() {
         appScope.launch {
             combine(AlarmRepository.alarms, de.fruehfunke.app.util.Weather.latest, AppSettings.state) { a, w, s ->
-                listOf(a, w, s.weatherName, s.weatherUseLocation)
+                listOf(a, w, s.weatherName, s.weatherUseLocation, s.weatherLocationAuto)
             }
                 .distinctUntilChanged()
                 .debounce(500)

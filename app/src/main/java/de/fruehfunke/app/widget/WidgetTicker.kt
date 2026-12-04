@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
  * („in 10 Std. 46 Min.“) stimmt. Der Wecker weckt das Gerät dafür nicht auf (RTC):
  * bei ausgeschaltetem Bildschirm kommt die Aktualisierung beim nächsten Einschalten.
  * Läuft nur, solange mindestens ein Frühfunke-Widget auf dem Startbildschirm liegt.
+ * Bei „Standort automatisch“ frischt derselbe Takt bei eingeschaltetem Display auch Standort und Wetter auf.
  */
 object WidgetTicker {
     private fun intent(context: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -50,6 +51,8 @@ class WidgetTickReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 FruehfunkeWidget.refresh(app) // plant dabei die nächste Minute ein
+                // Standort/Wetter (höchstens alle 15 Min.); ändert sich etwas, zeichnet die App das Widget neu
+                runCatching { de.fruehfunke.app.util.WeatherLocation.autoUpdate(app) }
             } finally {
                 pending.finish()
             }

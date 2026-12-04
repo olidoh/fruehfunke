@@ -46,6 +46,11 @@ data class SettingsState(
     val weatherLon: Double? = null,
     /** Wetter-Ort aus dem ungefähren Gerätestandort statt aus der Ortssuche */
     val weatherUseLocation: Boolean = false,
+    /**
+     * Nur bei [weatherUseLocation]: true = Standort automatisch auffrischen, solange das Display an ist
+     * (braucht „Standort immer erlauben“); false = per Knopf im Widget.
+     */
+    val weatherLocationAuto: Boolean = false,
 )
 
 object AppSettings {
@@ -83,6 +88,7 @@ object AppSettings {
             weatherLat = prefs.getString("weatherLat", null)?.toDoubleOrNull(),
             weatherLon = prefs.getString("weatherLon", null)?.toDoubleOrNull(),
             weatherUseLocation = prefs.getBoolean("weatherUseLocation", false),
+            weatherLocationAuto = prefs.getBoolean("weatherLocationAuto", false),
         )
     }
 
@@ -112,6 +118,7 @@ object AppSettings {
             .putString("weatherLat", n.weatherLat?.toString())
             .putString("weatherLon", n.weatherLon?.toString())
             .putBoolean("weatherUseLocation", n.weatherUseLocation)
+            .putBoolean("weatherLocationAuto", n.weatherLocationAuto)
             .apply()
     }
 }

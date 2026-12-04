@@ -87,7 +87,9 @@ class FruehfunkeWidget : GlanceAppWidget() {
                     weather = weather?.takeIf {
                         it.place == settings.weatherName && System.currentTimeMillis() - it.fetchedAt < 3 * 60 * 60_000L
                     },
-                    useLocation = settings.weatherUseLocation,
+                    // Knopf nur bei „Standort per Knopf“ – oder wenn die Automatik keine Hintergrund-Freigabe hat
+                    useLocation = settings.weatherUseLocation &&
+                        (!settings.weatherLocationAuto || !de.fruehfunke.app.util.WeatherLocation.backgroundPermitted(context)),
                 )
             }
         }
@@ -285,7 +287,7 @@ private fun WeatherLine(weather: Weather.Report, useLocation: Boolean) {
     }
 }
 
-/** Knopf „Standort aktualisieren“ – nur bei eingeschaltetem „Aktuellen Standort verwenden“. */
+/** Knopf „Standort aktualisieren“ – nur bei Wetter-Ort „Standort per Knopf“. */
 @Composable
 private fun LocationButton() {
     val context = LocalContext.current

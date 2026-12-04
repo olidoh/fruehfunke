@@ -7,7 +7,6 @@ import android.widget.Toast
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Switch
 import de.fruehfunke.app.util.WeatherLocation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,48 +154,121 @@ fun SpeechSection() {
                 }) { Text("Entfernen") }
             }
         }
-        // Wetter-Ort aus dem ungefähren Standort (nur beim Öffnen der App bestimmt)
-        val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-            if (ok) {
-                AppSettings.update { it.copy(weatherUseLocation = true) }
-                locating = true
-                scope.launch {
-                    WeatherLocation.updateIfEnabled(context)
-                    locating = false
-                }
-            } else {
-                Toast.makeText(context, "Ohne Standort-Freigabe bleibt der gesuchte Ort.", Toast.LENGTH_LONG).show()
+        // Wetter-Ort: fester Ort, Standort per Knopf im Widget oder Standort automatisch (Display an)
+        var pendingAuto by remember { mutableStateOf(false) }
+        // Freigabe neu prüfen, wenn man aus den Android-Einstellungen zurückkommt
+        var bgOk by remember { mutableStateOf(WeatherLocation.backgroundPermitted(context)) }
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+            bgOk = WeatherLocation.backgroundPermitted(context)
+            onPauseOrDispose { }
+        }
+        var explainBackground by remember { mutableStateOf(false) }
+        fun applyMode(auto: Boolean) {
+            AppSettings.update { it.copy(weatherUseLocation = true, weatherLocationAuto = auto) }
+            locating = true
+            scope.launch {
+                WeatherLocation.updateIfEnabled(context, fresh = true)
+                locating = false
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Aktuellen Standort verwenden", style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    "Ungefährer Standort, wird beim Öffnen der App aktualisiert. Wetter von der nächstgelegenen DWD-Station.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        val backgroundPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            bgOk = WeatherLocation.backgroundPermitted(context)
+            if (bgOk) {
+                applyMode(auto = true)
+            } else {
+                applyMode(auto = false)
+                Toast.makeText(
+                    context,
+                    "Ohne „Immer zulassen“ geht es nur per Knopf im Widget.",
+                    Toast.LENGTH_LONG,
+                ).show()
             }
-            if (locating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = s.weatherUseLocation,
-                onCheckedChange = { on ->
-                    if (!on) {
-                        AppSettings.update { it.copy(weatherUseLocation = false) }
-                    } else if (WeatherLocation.permitted(context)) {
-                        AppSettings.update { it.copy(weatherUseLocation = true) }
-                        locating = true
-                        scope.launch {
-                            WeatherLocation.updateIfEnabled(context)
-                            locating = false
-                        }
-                    } else {
+        }
+        val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            when {
+                !ok -> {
+                    pendingAuto = false
+                    Toast.makeText(context, "Ohne Standort-Freigabe bleibt der gesuchte Ort.", Toast.LENGTH_LONG).show()
+                }
+                pendingAuto && !WeatherLocation.backgroundPermitted(context) -> explainBackground = true
+                else -> applyMode(auto = pendingAuto)
+            }
+        }
+        fun chooseMode(mode: Int) {
+            when (mode) {
+                0 -> AppSettings.update { it.copy(weatherUseLocation = false) }
+                1 -> if (WeatherLocation.permitted(context)) applyMode(auto = false) else {
+                    pendingAuto = false
+                    locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                }
+                2 -> when {
+                    WeatherLocation.backgroundPermitted(context) -> applyMode(auto = true)
+                    WeatherLocation.permitted(context) -> explainBackground = true
+                    else -> {
+                        pendingAuto = true
                         locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                     }
+                }
+            }
+        }
+        if (explainBackground) {
+            AlertDialog(
+                onDismissRequest = { explainBackground = false; pendingAuto = false },
+                title = { Text("Standort im Hintergrund") },
+                text = {
+                    Text(
+                        "Damit das Widget den Ort selbst auffrischen kann, ohne dass Frühfunke geöffnet ist, " +
+                            "braucht die App den ungefähren Standort mit „Immer zulassen“.\n\n" +
+                            "Frühfunke fragt ihn nur bei eingeschaltetem Display ab, höchstens alle 15 Minuten, " +
+                            "und nutzt ihn nur auf etwa 1 km gerundet für das Wetter.\n\n" +
+                            "Auf der folgenden Seite bitte „Immer zulassen“ wählen."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        explainBackground = false
+                        pendingAuto = false
+                        backgroundPermission.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                    }) { Text("Weiter") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { explainBackground = false; pendingAuto = false }) { Text("Abbrechen") }
                 },
             )
         }
+        val mode = when {
+            !s.weatherUseLocation -> 0
+            !s.weatherLocationAuto -> 1
+            else -> 2
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Wetter-Ort", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            if (locating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
+        val modes = listOf("Fester Ort", "Per Knopf", "Automatisch")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            modes.forEachIndexed { i, label ->
+                SegmentedButton(
+                    selected = mode == i,
+                    onClick = { if (mode != i || i > 0) chooseMode(i) },
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = modes.size),
+                ) { Text(label) }
+            }
+        }
+        Text(
+            when (mode) {
+                0 -> "Der oben gesuchte Ort wird verwendet. Kein Standort, kein Knopf im Widget."
+                1 -> "Ungefährer Standort, aufgefrischt beim Öffnen der App und über den Standort-Knopf im Widget."
+                else -> if (bgOk)
+                    "Ungefährer Standort, wird bei eingeschaltetem Display automatisch aufgefrischt (höchstens alle 15 Min.)."
+                else
+                    "Die Freigabe „Standort immer zulassen“ fehlt – bis dahin zeigt das Widget wieder den Knopf. " +
+                        "Tippen Sie erneut auf „Automatisch“, um sie zu erteilen."
+            } + " Wetter von der nächstgelegenen DWD-Station.",
+            style = MaterialTheme.typography.bodySmall,
+            color = if (mode == 2 && !bgOk)
+                MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             "Wetterdaten: Deutscher Wetterdienst (offene Daten über Bright Sky) · Ortssuche: Open-Meteo",
             style = MaterialTheme.typography.bodySmall,

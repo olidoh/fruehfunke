@@ -17,14 +17,51 @@ import kotlin.coroutines.resume
 import kotlin.math.roundToLong
 
 /**
- * Wetter-Ort aus dem ungefähren Gerätestandort (nur ACCESS_COARSE_LOCATION).
- * Der Standort wird nur bestimmt, während die App geöffnet ist; Widget und Wecker nutzen danach
- * die gespeicherten Koordinaten. Gespeichert und an Bright Sky gesendet werden nur auf
- * zwei Nachkommastellen gerundete Koordinaten (ca. 1 km).
+ * Wetter-Ort aus dem ungefähren Gerätestandort (nur ACCESS_COARSE_LOCATION, nie der genaue Standort).
+ * Drei Betriebsarten (Einstellungen → Sprechende Uhr & Wetter → Wetter-Ort):
+ *  - fester Ort aus der Ortssuche (kein Standort),
+ *  - Standort per Knopf im Widget (und beim Öffnen der App),
+ *  - Standort automatisch, solange das Display an ist (braucht zusätzlich ACCESS_BACKGROUND_LOCATION,
+ *    weil das Widget für Android nicht als „App sichtbar“ zählt).
+ * Gespeichert und an Bright Sky gesendet werden nur auf zwei Nachkommastellen gerundete
+ * Koordinaten (ca. 1 km).
  */
 object WeatherLocation {
+    /** So oft wird der Standort bei eingeschaltetem Display höchstens neu bestimmt. */
+    const val AUTO_INTERVAL_MS = 15 * 60_000L
+
+    @Volatile private var lastAutoAttempt = 0L
+
     fun permitted(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** „Standort immer erlauben“ – nötig für die automatische Aktualisierung ohne geöffnete App. */
+    fun backgroundPermitted(context: Context): Boolean =
+        permitted(context) && (Build.VERSION.SDK_INT < 29 ||
+            context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED)
+
+    /** Vollautomatik eingestellt und von Android erlaubt. */
+    fun autoActive(context: Context): Boolean {
+        val s = AppSettings.state.value
+        return s.weatherUseLocation && s.weatherLocationAuto && backgroundPermitted(context)
+    }
+
+    /**
+     * Vom Minuten-Takt des Widgets aufgerufen (der nur bei eingeschaltetem Gerät ankommt):
+     * Bei eingeschaltetem Display und Vollautomatik höchstens alle [AUTO_INTERVAL_MS] den Standort
+     * auffrischen und das Wetter nachladen, wenn es älter als 30 Minuten ist.
+     */
+    suspend fun autoUpdate(context: Context) {
+        if (!autoActive(context)) return
+        val pm = context.getSystemService(android.os.PowerManager::class.java)
+        if (pm != null && !pm.isInteractive) return
+        val now = System.currentTimeMillis()
+        if (now - lastAutoAttempt < AUTO_INTERVAL_MS) return
+        lastAutoAttempt = now
+        withTimeoutOrNull(40_000L) {
+            if (!updateIfEnabled(context)) Weather.refresh()
+        }
+    }
 
     /**
      * Standort holen und als Wetter-Ort übernehmen, wenn „Aktueller Standort“ eingeschaltet ist.
