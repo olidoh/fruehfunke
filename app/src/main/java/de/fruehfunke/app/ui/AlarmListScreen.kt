@@ -136,6 +136,7 @@ fun AlarmListScreen(
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = "Einstellungen")
                     }
+                    ManualButton()
                 },
                 scrollBehavior = scrollBehavior,
             )
